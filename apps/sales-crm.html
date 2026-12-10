@@ -1,0 +1,698 @@
+<title>Sales CRM</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="A single-page sales CRM with a password login. Enter deals with client, product, value, status, closer and closing date, search and filter the pipeline, edit or delete deals, see per-employee win rates and revenue, and manage employees, and export to CSV. Data is saved in the browser. Also called a deal tracker or sales pipeline app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: sticky navy top bar, centred 1100px workspace; login card centred on a navy ground. */
+:root{
+  --bg:#f4f6fb; --surface:#ffffff; --surface2:#eef1f8; --line:#d9dfec; --fg:#0f1b33; --muted:#5a6785;
+  --navy:#12275a; --navy-fg:#ffffff; --accent:#1f4fd8; --accent-fg:#ffffff;
+  --good:#0e7a4b; --good-bg:#dff3e9; --bad:#b42318; --bad-bg:#fde7e4; --warn:#8a5a00; --warn-bg:#fdf0d2;
+  --info:#1f4fd8; --info-bg:#e3ebff; --neutral-bg:#e6e9f1;
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif; --display:'Space Grotesk','Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0b1327; --surface:#121c36; --surface2:#182444; --line:#26345a; --fg:#e8edf9; --muted:#9aa7c7;
+  --navy:#0a1736; --navy-fg:#ffffff; --accent:#6c93ff; --accent-fg:#0b1327;
+  --good:#5fd3a0; --good-bg:#0f3a2b; --bad:#ff8d82; --bad-bg:#472019; --warn:#f2c15c; --warn-bg:#3d2f0d;
+  --info:#8fb0ff; --info-bg:#1a2c5c; --neutral-bg:#222f52; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0b1327; --surface:#121c36; --surface2:#182444; --line:#26345a; --fg:#e8edf9; --muted:#9aa7c7;
+  --navy:#0a1736; --navy-fg:#ffffff; --accent:#6c93ff; --accent-fg:#0b1327;
+  --good:#5fd3a0; --good-bg:#0f3a2b; --bad:#ff8d82; --bad-bg:#472019; --warn:#f2c15c; --warn-bg:#3d2f0d;
+  --info:#8fb0ff; --info-bg:#1a2c5c; --neutral-bg:#222f52; color-scheme:dark}
+
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 var(--font);margin:0}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.num{font-variant-numeric:tabular-nums}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:500;min-height:36px}
+.btn:hover{background:var(--surface2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.small{padding:4px 10px;min-height:30px;font-size:13px}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.danger.solid{background:var(--bad);color:var(--bg)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.linkbtn{background:none;border:0;padding:0;color:var(--accent);cursor:pointer;font-weight:600;text-align:left}
+.linkbtn:hover{text-decoration:underline}
+
+/* login */
+#login{min-height:100vh;background:var(--navy);display:flex;align-items:center;justify-content:center;padding-block:32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.login-card{background:var(--surface);color:var(--fg);width:100%;max-width:380px;border-radius:10px;padding:28px 24px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.login-card h1{font-size:24px}
+.login-card p.sub{color:var(--muted);margin:6px 0 20px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field>label,.lbl{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.inp{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:38px}
+.inp:focus{border-color:var(--accent)}
+textarea.inp{resize:vertical;min-height:38px}
+.err{color:var(--bad);font-size:13px;min-height:18px}
+.pw-row{display:flex;gap:8px}
+.pw-row .inp{flex:1;min-width:0}
+
+/* top nav */
+.top{background:var(--navy);color:var(--navy-fg);position:sticky;top:env(safe-area-inset-top,0px);z-index:20}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--navy);z-index:30}
+.top .wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:10px}
+.brand{font-family:var(--display);font-weight:700;font-size:18px;margin-right:auto}
+.tabs{display:flex;gap:4px}
+.tab{background:transparent;border:0;color:#c9d4f0;padding:8px 12px;border-radius:6px;cursor:pointer;font-weight:500}
+.tab:hover{background:rgba(255,255,255,.1)}
+.tab[aria-current="page"]{background:rgba(255,255,255,.18);color:#fff}
+.top .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
+.top .btn:hover{background:rgba(255,255,255,.12)}
+.who{color:#c9d4f0;font-size:13px}
+
+main{padding-block:20px 48px;display:flex;flex-direction:column;gap:20px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px}
+.card h2{font-size:17px;margin-bottom:12px}
+.head-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.head-row h2{margin:0}
+
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-width:0}
+.kpi .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.kpi .v{font-family:var(--display);font-size:22px;font-weight:600;margin-top:2px;overflow-wrap:anywhere}
+
+/* form */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.span2{grid-column:1/-1}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;align-items:center}
+.chip{background:var(--info-bg);color:var(--info);border:0;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;cursor:pointer}
+.chip:hover{filter:brightness(.95)}
+.help{font-size:12px;color:var(--muted)}
+.form-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center}
+.banner{background:var(--warn-bg);color:var(--warn);padding:8px 12px;border-radius:6px;font-size:13px}
+
+/* filters */
+.filters{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;align-items:end}
+@media (max-width:760px){.filters{grid-template-columns:1fr 1fr}.filters .field:first-child{grid-column:1/-1}}
+
+/* tables */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:6px;margin-top:12px}
+table{border-collapse:collapse;width:100%;min-width:760px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+th{background:var(--surface2);font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);white-space:nowrap}
+th.sort{cursor:pointer;user-select:none}
+th.sort:hover{color:var(--fg)}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--surface2)}
+td.r,th.r{text-align:right}
+td .notes{display:block;color:var(--muted);font-size:12px;max-width:260px;overflow-wrap:anywhere}
+.actions{display:flex;gap:6px;justify-content:flex-end;white-space:nowrap}
+.empty{padding:28px 12px;text-align:center;color:var(--muted)}
+.empty strong{display:block;color:var(--fg);margin-bottom:4px}
+.sum{margin-top:10px;color:var(--muted);font-size:13px}
+
+/* status pills / inline selects */
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.st-lead{background:var(--neutral-bg);color:var(--muted)}
+.st-proposal{background:var(--info-bg);color:var(--info)}
+.st-negotiation{background:var(--warn-bg);color:var(--warn)}
+.st-won{background:var(--good-bg);color:var(--good)}
+.st-lost{background:var(--bad-bg);color:var(--bad)}
+select.statussel{border:0;border-radius:999px;padding:3px 8px;font-weight:600;font-size:12px;cursor:pointer;min-height:26px}
+
+/* detail */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{background:var(--surface);border:0;padding:6px 12px;cursor:pointer;font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.foot{color:var(--muted);font-size:12px;margin-top:10px}
+
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--navy);color:#fff;padding:9px 16px;border-radius:8px;z-index:50;box-shadow:0 6px 24px rgba(0,0,0,.3);max-width:calc(100% - 32px)}
+@media (prefers-reduced-motion:no-preference){.toast{animation:pop .18s ease-out}@keyframes pop{from{opacity:0;transform:translate(-50%,6px)}}}
+</style>
+
+<!-- LOGIN -->
+<section id="login" hidden>
+  <form class="login-card" id="loginForm" autocomplete="off" novalidate>
+    <h1>Sales CRM</h1>
+    <p class="sub">Sign in to view and manage your deals.</p>
+    <div class="field">
+      <label for="lu">Username</label>
+      <input class="inp" id="lu" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false">
+    </div>
+    <div class="field" style="margin-top:12px">
+      <label for="lp">Password</label>
+      <div class="pw-row">
+        <input class="inp" id="lp" name="password" type="password" autocomplete="current-password">
+        <button class="btn" type="button" id="togglePw" aria-pressed="false">Show</button>
+      </div>
+    </div>
+    <div class="err" id="loginErr" role="alert" style="margin-top:8px"></div>
+    <button class="btn primary" type="submit" style="width:100%;margin-top:6px">Sign in</button>
+  </form>
+</section>
+
+<!-- APP -->
+<div id="app" hidden>
+  <header class="top">
+    <div class="wrap">
+      <div class="brand">Sales CRM</div>
+      <nav class="tabs" aria-label="Sections">
+        <button class="tab" id="tabPipeline" type="button">Pipeline</button>
+        <button class="tab" id="tabEmp" type="button">Employees</button>
+        <button class="tab" id="tabPerf" type="button">Employee Performance</button>
+      </nav>
+      <span class="who" id="who"></span>
+      <button class="btn small" id="logoutBtn" type="button">Logout</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="banner" id="storeWarn" hidden>Browser storage is unavailable here, so deals will be lost when you close this page. Export to CSV to keep a copy.</div>
+
+    <!-- PIPELINE VIEW -->
+    <div id="viewPipeline" style="display:flex;flex-direction:column;gap:20px">
+      <div class="kpis" id="kpis"></div>
+
+      <form class="card" id="dealForm" novalidate>
+        <h2 id="formTitle">Add a deal</h2>
+        <div class="grid">
+          <div class="field"><label for="fClient">Client / customer name</label><input class="inp" id="fClient" type="text" maxlength="120"><div class="err" id="eClient"></div></div>
+          <div class="field"><label for="fDeal">Deal / product name</label><input class="inp" id="fDeal" type="text" maxlength="120"><div class="err" id="eDeal"></div></div>
+          <div class="field"><label for="fValue">Deal value ($)</label><input class="inp num" id="fValue" type="number" min="0" step="0.01" inputmode="decimal"><div class="err" id="eValue"></div></div>
+          <div class="field"><label for="fStatus">Status</label>
+            <select class="inp" id="fStatus"></select></div>
+          <div class="field">
+            <label for="fEmp">Closed by (employee name)</label>
+            <input class="inp" id="fEmp" type="text" list="empList" maxlength="80" autocomplete="off">
+            <datalist id="empList"></datalist>
+            <div class="chips" id="empChips"></div>
+            <div class="err" id="eEmp"></div>
+          </div>
+          <div class="field"><label for="fDate">Closing date</label><input class="inp" id="fDate" type="date"><div class="err" id="eDate"></div></div>
+          <div class="field span2"><label for="fNotes">Notes (optional)</label><textarea class="inp" id="fNotes" rows="2" maxlength="300"></textarea></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn primary" type="submit" id="saveBtn">Add deal</button>
+          <button class="btn" type="button" id="cancelEdit" hidden>Cancel edit</button>
+          <span class="help">The employee is the person who owns the deal or closed it. For open deals, enter the expected closing date.</span>
+        </div>
+      </form>
+
+      <section class="card">
+        <div class="head-row">
+          <h2>Sales pipeline</h2>
+          <button class="btn small" id="exportDeals" type="button">Export deals to CSV</button>
+        </div>
+        <div class="filters">
+          <div class="field"><label for="qSearch">Search</label><input class="inp" id="qSearch" type="search" placeholder="Client, deal, employee or notes"></div>
+          <div class="field"><label for="qStatus">Status</label><select class="inp" id="qStatus"></select></div>
+          <div class="field"><label for="qEmp">Employee</label><select class="inp" id="qEmp"></select></div>
+          <button class="btn" id="clearFilters" type="button">Clear</button>
+        </div>
+        <div class="tablewrap">
+          <table>
+            <thead><tr>
+              <th>Client</th><th>Deal</th>
+              <th class="r sort" data-sort="value" id="thValue">Value</th>
+              <th>Status</th><th>Employee</th>
+              <th class="sort" data-sort="date" id="thDate">Closing date</th>
+              <th class="r">Actions</th>
+            </tr></thead>
+            <tbody id="dealRows"></tbody>
+          </table>
+        </div>
+        <div class="sum" id="dealSum"></div>
+      </section>
+    </div>
+
+    <!-- EMPLOYEES VIEW -->
+    <div id="viewEmp" hidden style="display:flex;flex-direction:column;gap:20px">
+      <form class="card" id="empForm" novalidate>
+        <h2>Add an employee</h2>
+        <div class="form-actions" style="margin-top:0;align-items:flex-start">
+          <div class="field" style="flex:1;min-width:220px"><label for="eName">Employee name</label><input class="inp" id="eName" type="text" maxlength="80" autocomplete="off"><div class="err" id="eNameErr"></div></div>
+          <button class="btn primary" type="submit" style="margin-top:20px">Add employee</button>
+        </div>
+        <div class="help">Employees added here appear in the deal form's quick-select and in Employee Performance. A name typed into a deal is added automatically.</div>
+      </form>
+      <section class="card">
+        <div class="head-row"><h2>Employees</h2><span class="help" id="empMsg" role="status"></span></div>
+        <div class="tablewrap">
+          <table style="min-width:840px">
+            <thead><tr><th>Employee</th><th class="r">Deals</th><th class="r">Closed won</th><th class="r">Revenue closed</th><th class="r">Options</th></tr></thead>
+            <tbody id="empRows"></tbody>
+          </table>
+        </div>
+        <div class="foot">Rename an employee to update all their deals. Renaming to a name that already exists merges the two. Remove is available only for employees with no deals.</div>
+      </section>
+    </div>
+
+    <!-- PERFORMANCE VIEW -->
+    <div id="viewPerf" hidden style="display:flex;flex-direction:column;gap:20px">
+      <section class="card" id="perfList">
+        <div class="head-row">
+          <h2>Employee performance</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn small" id="exportPerf" type="button">Export performance to CSV</button>
+            <button class="btn small" id="exportAll" type="button">Export all deals to CSV</button>
+          </div>
+        </div>
+        <div class="tablewrap">
+          <table style="min-width:640px">
+            <thead><tr><th>Employee</th><th class="r">Deals assigned</th><th class="r">Deals closed (won)</th><th class="r">Revenue closed</th><th class="r">Win rate</th></tr></thead>
+            <tbody id="perfRows"></tbody>
+          </table>
+        </div>
+        <div class="foot">Win rate = Closed Won ÷ (Closed Won + Closed Lost). Open deals are not counted until they are won or lost. Select an employee name to see their deals.</div>
+      </section>
+
+      <section class="card" id="perfDetail" hidden>
+        <div class="head-row">
+          <div><button class="linkbtn" id="backBtn" type="button">← All employees</button><h2 id="detName" style="margin-top:6px"></h2></div>
+          <div class="seg" role="group" aria-label="Deals shown">
+            <button type="button" id="segWon" aria-pressed="true">Closed Won</button>
+            <button type="button" id="segAll" aria-pressed="false">All deals</button>
+          </div>
+        </div>
+        <div class="stats" id="detStats"></div>
+        <div class="tablewrap">
+          <table style="min-width:560px">
+            <thead><tr><th>Client</th><th>Deal</th><th class="r">Value</th><th>Status</th><th>Closing date</th></tr></thead>
+            <tbody id="detRows"></tbody>
+          </table>
+        </div>
+        <div class="sum" id="detSum"></div>
+      </section>
+    </div>
+  </main>
+</div>
+<div id="toastHost"></div>
+
+<script>
+(function(){
+'use strict';
+/* ---- Credentials: change these two values to set your own login ---- */
+var USERNAME = 'admin';
+var PASSWORD = 'Sales2026!';
+/* ------------------------------------------------------------------- */
+var STORE_KEY = 'salescrm.v1.deals';
+var EMP_KEY   = 'salescrm.v1.employees';
+var AUTH_KEY  = 'salescrm.v1.auth';
+var STATUSES = ['Lead','Proposal Sent','Negotiation','Closed Won','Closed Lost'];
+var STATUS_CLASS = {'Lead':'st-lead','Proposal Sent':'st-proposal','Negotiation':'st-negotiation','Closed Won':'st-won','Closed Lost':'st-lost'};
+
+var deals = [];
+var registry = [];
+var storageOK = true;
+var memAuth = false;
+var editingId = null, pendingDelete = null, detailKey = null, detailAll = false;
+var sort = {key:'date', dir:'desc'};
+
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function money(n){return '$'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});}
+function todayStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function fmtDate(s){if(!s)return '';var p=s.split('-');if(p.length!==3)return s;var d=new Date(+p[0],+p[1]-1,+p[2]);return d.toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'});}
+function empKey(n){return String(n||'').trim().replace(/\s+/g,' ').toLowerCase();}
+function cleanName(n){return String(n||'').trim().replace(/\s+/g,' ');}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+
+/* ---- storage ---- */
+function loadDeals(){
+  try{
+    var raw = localStorage.getItem(STORE_KEY);
+    if(raw){var a=JSON.parse(raw); if(Array.isArray(a)) deals=a.filter(function(d){return d&&typeof d==='object'&&d.id;});}
+    var rr = localStorage.getItem(EMP_KEY);
+    if(rr){var ra=JSON.parse(rr); if(Array.isArray(ra)) registry=ra.filter(function(r){return r&&typeof r.name==='string'&&r.name.trim();});}
+    localStorage.setItem(STORE_KEY+'.probe','1'); localStorage.removeItem(STORE_KEY+'.probe');
+  }catch(e){storageOK=false;}
+}
+function saveDeals(){
+  try{localStorage.setItem(STORE_KEY,JSON.stringify(deals));}catch(e){storageOK=false;$('storeWarn').hidden=false;}
+}
+function saveRegistry(){
+  try{localStorage.setItem(EMP_KEY,JSON.stringify(registry));}catch(e){storageOK=false;$('storeWarn').hidden=false;}
+}
+function isAuthed(){try{if(sessionStorage.getItem(AUTH_KEY)==='1')return true;}catch(e){}return memAuth;}
+function setAuthed(v){memAuth=v;try{if(v)sessionStorage.setItem(AUTH_KEY,'1');else sessionStorage.removeItem(AUTH_KEY);}catch(e){}}
+
+/* ---- toast ---- */
+var toastT;
+function toast(msg){
+  var h=$('toastHost');h.textContent='';var t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.textContent=msg;h.appendChild(t);
+  clearTimeout(toastT);toastT=setTimeout(function(){h.textContent='';},2600);
+}
+
+/* ---- auth ---- */
+function showGate(){
+  var ok=isAuthed();
+  $('login').hidden=ok; $('app').hidden=!ok;
+  if(ok){$('who').textContent='Signed in as '+USERNAME;$('storeWarn').hidden=storageOK;route();renderAll();}
+  else{$('lp').value='';}
+}
+$('loginForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  var u=$('lu').value.trim(),p=$('lp').value;
+  if(u===USERNAME&&p===PASSWORD){setAuthed(true);$('loginErr').textContent='';$('lu').value='';showGate();}
+  else{$('loginErr').textContent='Incorrect username or password.';$('lp').value='';$('lp').focus();}
+});
+$('togglePw').addEventListener('click',function(){
+  var p=$('lp'),show=p.type==='password';p.type=show?'text':'password';this.textContent=show?'Hide':'Show';this.setAttribute('aria-pressed',String(show));
+});
+$('logoutBtn').addEventListener('click',function(){setAuthed(false);resetEditor();showGate();$('lu').focus();});
+
+/* ---- routing ---- */
+function route(){
+  var h=(location.hash||'').replace('#','');
+  var v=(h==='performance'||h==='employees')?h:'pipeline';
+  var views={pipeline:['viewPipeline','tabPipeline'],employees:['viewEmp','tabEmp'],performance:['viewPerf','tabPerf']};
+  Object.keys(views).forEach(function(k){
+    var on=k===v,el=$(views[k][0]),t=$(views[k][1]);
+    el.hidden=!on;el.style.display=on?'flex':'none';
+    if(on)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current');
+  });
+}
+window.addEventListener('hashchange',function(){if(isAuthed()){route();renderAll();}});
+$('tabPipeline').addEventListener('click',function(){location.hash='pipeline';});
+$('tabEmp').addEventListener('click',function(){location.hash='employees';});
+$('tabPerf').addEventListener('click',function(){detailKey=null;location.hash='performance';});
+
+/* ---- employees ---- */
+function employees(){
+  var m={};
+  registry.forEach(function(r){var k=empKey(r.name);if(k&&!m[k])m[k]=cleanName(r.name);});
+  deals.forEach(function(d){var k=empKey(d.employee);if(k&&!m[k])m[k]=cleanName(d.employee);});
+  return Object.keys(m).map(function(k){return {key:k,name:m[k]};}).sort(function(a,b){return a.name.localeCompare(b.name);});
+}
+function statsFor(key){
+  var s={assigned:0,won:0,lost:0,open:0,revenue:0};
+  deals.forEach(function(d){
+    if(empKey(d.employee)!==key)return;
+    s.assigned++;
+    if(d.status==='Closed Won'){s.won++;s.revenue+=Number(d.value)||0;}
+    else if(d.status==='Closed Lost')s.lost++;
+    else s.open++;
+  });
+  s.rate=(s.won+s.lost)>0?s.won/(s.won+s.lost)*100:null;
+  return s;
+}
+function pct(r){return r==null?'–':(Math.round(r*10)/10)+'%';}
+
+/* ---- form ---- */
+function fillSelect(el,opts,first){
+  var cur=el.value;el.textContent='';
+  if(first){var o=document.createElement('option');o.value='';o.textContent=first;el.appendChild(o);}
+  opts.forEach(function(v){var o=document.createElement('option');o.value=typeof v==='string'?v:v.value;o.textContent=typeof v==='string'?v:v.label;el.appendChild(o);});
+  if(Array.prototype.some.call(el.options,function(o){return o.value===cur;}))el.value=cur;
+}
+function renderEmpInputs(){
+  var list=employees();
+  var dl=$('empList');dl.textContent='';
+  list.forEach(function(e){var o=document.createElement('option');o.value=e.name;dl.appendChild(o);});
+  var chips=$('empChips');chips.textContent='';
+  if(list.length){var l=document.createElement('span');l.className='help';l.textContent='Quick select:';chips.appendChild(l);}
+  list.forEach(function(e){var b=document.createElement('button');b.type='button';b.className='chip';b.textContent=e.name;b.setAttribute('data-name',e.name);chips.appendChild(b);});
+}
+$('empChips').addEventListener('click',function(e){var b=e.target.closest('.chip');if(!b)return;$('fEmp').value=b.getAttribute('data-name');$('eEmp').textContent='';});
+
+function clearErrors(){['eClient','eDeal','eValue','eEmp','eDate'].forEach(function(i){$(i).textContent='';});}
+function resetEditor(){
+  editingId=null;$('dealForm').reset();$('fStatus').value='Lead';$('fDate').value=todayStr();
+  $('formTitle').textContent='Add a deal';$('saveBtn').textContent='Add deal';$('cancelEdit').hidden=true;clearErrors();
+}
+$('cancelEdit').addEventListener('click',function(){resetEditor();});
+$('dealForm').addEventListener('submit',function(e){
+  e.preventDefault();clearErrors();
+  var client=cleanName($('fClient').value),name=cleanName($('fDeal').value),emp=cleanName($('fEmp').value);
+  var vRaw=$('fValue').value,value=parseFloat(vRaw),date=$('fDate').value,status=$('fStatus').value,notes=$('fNotes').value.trim();
+  var bad=false;
+  if(!client){$('eClient').textContent='Enter the client name.';bad=true;}
+  if(!name){$('eDeal').textContent='Enter the deal or product name.';bad=true;}
+  if(vRaw===''||isNaN(value)||value<0){$('eValue').textContent='Enter a value of 0 or more.';bad=true;}
+  if(!emp){$('eEmp').textContent='Enter or pick an employee.';bad=true;}
+  if(!date){$('eDate').textContent='Choose a closing date.';bad=true;}
+  if(bad)return;
+  var known=employees().filter(function(x){return x.key===empKey(emp);})[0];
+  if(known)emp=known.name;
+  ensureEmp(emp);
+  var isEdit=!!editingId;
+  if(isEdit){
+    deals=deals.map(function(d){return d.id===editingId?Object.assign({},d,{client:client,name:name,value:value,status:status,employee:emp,date:date,notes:notes}):d;});
+  }else{
+    deals.push({id:uid(),client:client,name:name,value:value,status:status,employee:emp,date:date,notes:notes,createdAt:new Date().toISOString()});
+  }
+  saveDeals();resetEditor();renderAll();toast(isEdit?'Deal updated.':'Deal added.');
+});
+
+/* ---- pipeline table ---- */
+function filtered(){
+  var q=$('qSearch').value.trim().toLowerCase(),st=$('qStatus').value,em=$('qEmp').value;
+  var rows=deals.filter(function(d){
+    if(st&&d.status!==st)return false;
+    if(em&&empKey(d.employee)!==em)return false;
+    if(q){var hay=(d.client+' '+d.name+' '+d.employee+' '+(d.notes||'')).toLowerCase();if(hay.indexOf(q)<0)return false;}
+    return true;
+  });
+  rows.sort(function(a,b){
+    var r;
+    if(sort.key==='value')r=(Number(a.value)||0)-(Number(b.value)||0);
+    else r=String(a.date).localeCompare(String(b.date));
+    if(r===0)r=String(a.createdAt||'').localeCompare(String(b.createdAt||''));
+    return sort.dir==='asc'?r:-r;
+  });
+  return rows;
+}
+function statusSelect(d){
+  var h='<select class="statussel '+STATUS_CLASS[d.status]+'" data-act="status" data-id="'+esc(d.id)+'" aria-label="Status for '+esc(d.client)+'">';
+  STATUSES.forEach(function(s){h+='<option value="'+esc(s)+'"'+(s===d.status?' selected':'')+'>'+esc(s)+'</option>';});
+  return h+'</select>';
+}
+function renderKpis(){
+  var open=0,openVal=0,won=0,wonVal=0,lost=0;
+  deals.forEach(function(d){var v=Number(d.value)||0;
+    if(d.status==='Closed Won'){won++;wonVal+=v;}else if(d.status==='Closed Lost')lost++;else{open++;openVal+=v;}});
+  var rate=(won+lost)>0?won/(won+lost)*100:null;
+  var items=[['Total deals',String(deals.length)],['Open pipeline',money(openVal)+' · '+open],['Revenue closed',money(wonVal)],['Win rate',pct(rate)]];
+  $('kpis').innerHTML=items.map(function(i){return '<div class="kpi"><div class="k">'+esc(i[0])+'</div><div class="v num">'+esc(i[1])+'</div></div>';}).join('');
+}
+function renderPipeline(){
+  renderKpis();
+  fillSelect($('qStatus'),STATUSES,'All statuses');
+  fillSelect($('qEmp'),employees().map(function(e){return {value:e.key,label:e.name};}),'All employees');
+  renderEmpInputs();
+  $('thValue').textContent='Value'+(sort.key==='value'?(sort.dir==='asc'?' ▲':' ▼'):'');
+  $('thDate').textContent='Closing date'+(sort.key==='date'?(sort.dir==='asc'?' ▲':' ▼'):'');
+  var rows=filtered(),tb=$('dealRows');
+  if(!deals.length){
+    tb.innerHTML='<tr><td colspan="7" class="empty"><strong>No deals yet</strong>Add your first deal with the form above.</td></tr>';
+    $('dealSum').textContent='';return;
+  }
+  if(!rows.length){
+    tb.innerHTML='<tr><td colspan="7" class="empty"><strong>No deals match</strong>Clear the search or filters to see everything.</td></tr>';
+    $('dealSum').textContent='0 of '+deals.length+' deals shown.';return;
+  }
+  tb.innerHTML=rows.map(function(d){
+    var act;
+    if(pendingDelete===d.id){
+      act='<span class="help">Delete this deal?</span><button class="btn small danger solid" data-act="delyes" data-id="'+esc(d.id)+'" type="button">Delete</button><button class="btn small" data-act="delno" type="button">Keep</button>';
+    }else{
+      act='<button class="btn small" data-act="edit" data-id="'+esc(d.id)+'" type="button">Edit</button><button class="btn small danger" data-act="del" data-id="'+esc(d.id)+'" type="button">Delete</button>';
+    }
+    return '<tr><td>'+esc(d.client)+'</td><td>'+esc(d.name)+(d.notes?'<span class="notes">'+esc(d.notes)+'</span>':'')+'</td>'
+      +'<td class="r num">'+esc(money(d.value))+'</td><td>'+statusSelect(d)+'</td><td>'+esc(cleanName(d.employee))+'</td>'
+      +'<td class="num">'+esc(fmtDate(d.date))+'</td><td><div class="actions">'+act+'</div></td></tr>';
+  }).join('');
+  var tot=rows.reduce(function(s,d){return s+(Number(d.value)||0);},0);
+  $('dealSum').textContent=rows.length+' of '+deals.length+' deals shown · total value '+money(tot);
+}
+$('dealRows').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;var act=b.getAttribute('data-act'),id=b.getAttribute('data-id');
+  if(act==='edit'){
+    var d=deals.filter(function(x){return x.id===id;})[0];if(!d)return;
+    editingId=id;$('fClient').value=d.client;$('fDeal').value=d.name;$('fValue').value=d.value;$('fStatus').value=d.status;
+    $('fEmp').value=cleanName(d.employee);$('fDate').value=d.date;$('fNotes').value=d.notes||'';
+    $('formTitle').textContent='Edit deal';$('saveBtn').textContent='Save changes';$('cancelEdit').hidden=false;clearErrors();
+    $('dealForm').scrollIntoView({behavior:'smooth',block:'start'});$('fClient').focus({preventScroll:true});
+  }else if(act==='del'){pendingDelete=id;renderPipeline();}
+  else if(act==='delno'){pendingDelete=null;renderPipeline();}
+  else if(act==='delyes'){
+    deals=deals.filter(function(x){return x.id!==id;});pendingDelete=null;
+    if(editingId===id)resetEditor();
+    saveDeals();renderAll();toast('Deal deleted.');
+  }
+});
+$('dealRows').addEventListener('change',function(e){
+  var s=e.target.closest('select[data-act="status"]');if(!s)return;
+  var id=s.getAttribute('data-id'),v=s.value;
+  deals=deals.map(function(d){return d.id===id?Object.assign({},d,{status:v}):d;});
+  saveDeals();renderAll();toast('Status changed to '+v+'.');
+});
+['qSearch','qStatus','qEmp'].forEach(function(i){$(i).addEventListener('input',function(){pendingDelete=null;renderPipeline();});});
+$('clearFilters').addEventListener('click',function(){$('qSearch').value='';$('qStatus').value='';$('qEmp').value='';renderPipeline();});
+document.querySelector('thead').addEventListener('click',function(e){
+  var th=e.target.closest('th.sort');if(!th)return;var k=th.getAttribute('data-sort');
+  if(sort.key===k)sort.dir=sort.dir==='asc'?'desc':'asc';else{sort.key=k;sort.dir='desc';}
+  renderPipeline();
+});
+
+/* ---- performance ---- */
+function renderPerf(){
+  var list=employees(),tb=$('perfRows');
+  if(!list.length){tb.innerHTML='<tr><td colspan="5" class="empty"><strong>No employees yet</strong>Employees appear here once you add deals.</td></tr>';}
+  else{
+    tb.innerHTML=list.map(function(e){var s=statsFor(e.key);
+      return '<tr><td><button class="linkbtn" data-emp="'+esc(e.key)+'" type="button">'+esc(e.name)+'</button></td><td class="r num">'+s.assigned+'</td><td class="r num">'+s.won+'</td><td class="r num">'+esc(money(s.revenue))+'</td><td class="r num">'+esc(pct(s.rate))+'</td></tr>';
+    }).join('');
+  }
+  var showDetail=detailKey&&list.some(function(e){return e.key===detailKey;});
+  if(detailKey&&!showDetail)detailKey=null;
+  $('perfList').hidden=!!showDetail;$('perfDetail').hidden=!showDetail;
+  if(!showDetail)return;
+  var emp=list.filter(function(e){return e.key===detailKey;})[0],s=statsFor(detailKey);
+  $('detName').textContent=emp.name;
+  var st=[['Deals assigned',String(s.assigned)],['Closed won',String(s.won)],['Closed lost',String(s.lost)],['Still open',String(s.open)],['Revenue closed',money(s.revenue)],['Win rate',pct(s.rate)]];
+  $('detStats').innerHTML=st.map(function(i){return '<div class="kpi"><div class="k">'+esc(i[0])+'</div><div class="v num">'+esc(i[1])+'</div></div>';}).join('');
+  $('segWon').setAttribute('aria-pressed',String(!detailAll));$('segAll').setAttribute('aria-pressed',String(detailAll));
+  var rows=deals.filter(function(d){return empKey(d.employee)===detailKey&&(detailAll||d.status==='Closed Won');})
+    .sort(function(a,b){return String(b.date).localeCompare(String(a.date));});
+  if(!rows.length){$('detRows').innerHTML='<tr><td colspan="5" class="empty"><strong>'+(detailAll?'No deals':'No closed-won deals yet')+'</strong>'+(detailAll?'':'Switch to All deals to see open and lost deals.')+'</td></tr>';$('detSum').textContent='';}
+  else{
+    $('detRows').innerHTML=rows.map(function(d){return '<tr><td>'+esc(d.client)+'</td><td>'+esc(d.name)+'</td><td class="r num">'+esc(money(d.value))+'</td><td><span class="pill '+STATUS_CLASS[d.status]+'">'+esc(d.status)+'</span></td><td class="num">'+esc(fmtDate(d.date))+'</td></tr>';}).join('');
+    var tot=rows.reduce(function(a,d){return a+(Number(d.value)||0);},0);
+    $('detSum').textContent=rows.length+' '+(detailAll?'deals':'closed-won deals')+' · total '+money(tot);
+  }
+}
+$('perfRows').addEventListener('click',function(e){var b=e.target.closest('button[data-emp]');if(!b)return;detailKey=b.getAttribute('data-emp');detailAll=false;renderPerf();$('perfDetail').scrollIntoView({block:'start'});});
+$('backBtn').addEventListener('click',function(){detailKey=null;renderPerf();});
+$('segWon').addEventListener('click',function(){detailAll=false;renderPerf();});
+$('segAll').addEventListener('click',function(){detailAll=true;renderPerf();});
+
+/* ---- CSV ---- */
+function csvCell(v){
+  var s=v==null?'':String(v);
+  if(/^[=+\-@\t\r]/.test(s)&&isNaN(Number(s)))s="'"+s;
+  else if(/^[=+@\t\r]/.test(s))s="'"+s;
+  return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+}
+function toCsv(head,rows){return '﻿'+[head].concat(rows).map(function(r){return r.map(csvCell).join(',');}).join('\r\n')+'\r\n';}
+function dealRows(list){return list.map(function(d){return [d.client,d.name,Number(d.value)||0,d.status,cleanName(d.employee),d.date,d.notes||''];});}
+var DEAL_HEAD=['Client','Deal','Value ($)','Status','Closed By','Closing Date','Notes'];
+var dl=null,dlTried=false;
+function getDl(){
+  if(dlTried)return Promise.resolve(dl);dlTried=true;
+  if(!(window.claude&&typeof window.claude.use==='function'))return Promise.resolve(null);
+  return window.claude.use('downloads').then(function(d){dl=d||null;return dl;}).catch(function(){return null;});
+}
+function saveCsv(filename,text){
+  getDl().then(function(d){
+    if(d){
+      return d.save({filename:filename,data:text}).then(function(){toast('Saved '+filename+'.');}).catch(function(err){
+        var c=err&&err.code;
+        if(c==='declined')toast('Download cancelled.');
+        else if(c==='host_unavailable')toast('This app cannot save files. Open the page in a browser to export.');
+        else toast('Export failed: '+(err&&err.message?err.message:'unavailable')+'.');
+      });
+    }
+    var blob=new Blob([text],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);toast('Exported '+filename+'.');
+  });
+}
+function stamp(){return todayStr();}
+$('exportDeals').addEventListener('click',function(){
+  var rows=filtered();if(!rows.length){toast('No deals to export.');return;}
+  saveCsv('sales-pipeline-'+stamp()+'.csv',toCsv(DEAL_HEAD,dealRows(rows)));
+});
+$('exportAll').addEventListener('click',function(){
+  if(!deals.length){toast('No deals to export.');return;}
+  saveCsv('all-deals-'+stamp()+'.csv',toCsv(DEAL_HEAD,dealRows(deals.slice().sort(function(a,b){return String(a.date).localeCompare(String(b.date));}))));
+});
+$('exportPerf').addEventListener('click',function(){
+  var list=employees();if(!list.length){toast('No employees to export.');return;}
+  var rows=list.map(function(e){var s=statsFor(e.key);return [e.name,s.assigned,s.won,s.lost,s.open,s.revenue,s.rate==null?'':Math.round(s.rate*10)/10];});
+  saveCsv('employee-performance-'+stamp()+'.csv',toCsv(['Employee','Deals Assigned','Deals Closed (Won)','Deals Lost','Deals Open','Revenue Closed ($)','Win Rate (%)'],rows));
+});
+
+/* ---- employees tab ---- */
+var renameKey=null, removeKey=null, empMsg='';
+function ensureEmp(name){
+  var n=cleanName(name),k=empKey(n);if(!k)return;
+  if(!registry.some(function(r){return empKey(r.name)===k;})){registry.push({id:uid(),name:n,createdAt:new Date().toISOString()});saveRegistry();}
+}
+function renderEmp(){
+  var list=employees(),tb=$('empRows');
+  $('empMsg').textContent=empMsg;
+  if(!list.length){tb.innerHTML='<tr><td colspan="5" class="empty"><strong>No employees yet</strong>Add your first employee with the form above.</td></tr>';return;}
+  tb.innerHTML=list.map(function(e){
+    var s=statsFor(e.key),k=esc(e.key),nameCell=esc(e.name),act;
+    if(renameKey===e.key){
+      nameCell='<input class="inp" data-rename="'+k+'" value="'+esc(e.name)+'" maxlength="80" aria-label="New name for '+esc(e.name)+'">';
+      act='<button class="btn small primary" data-eact="renamesave" data-k="'+k+'" type="button">Save name</button><button class="btn small" data-eact="cancel" type="button">Cancel</button>';
+    }else if(removeKey===e.key){
+      act='<span class="help">Remove '+esc(e.name)+'?</span><button class="btn small danger solid" data-eact="removeyes" data-k="'+k+'" type="button">Remove</button><button class="btn small" data-eact="cancel" type="button">Keep</button>';
+    }else{
+      act='<button class="btn small" data-eact="view" data-k="'+k+'" type="button">View deals</button>'
+        +'<button class="btn small" data-eact="adddeal" data-k="'+k+'" type="button">Add deal</button>'
+        +'<button class="btn small" data-eact="export" data-k="'+k+'" type="button">Export CSV</button>'
+        +'<button class="btn small" data-eact="rename" data-k="'+k+'" type="button">Rename</button>'
+        +(s.assigned>0?'<button class="btn small danger" disabled title="This employee has deals. Rename to merge them into another employee, or delete the deals first." type="button">Remove</button>'
+                      :'<button class="btn small danger" data-eact="remove" data-k="'+k+'" type="button">Remove</button>');
+    }
+    return '<tr><td>'+nameCell+'</td><td class="r num">'+s.assigned+'</td><td class="r num">'+s.won+'</td><td class="r num">'+esc(money(s.revenue))+'</td><td><div class="actions">'+act+'</div></td></tr>';
+  }).join('');
+}
+$('empForm').addEventListener('submit',function(e){
+  e.preventDefault();var n=cleanName($('eName').value),err=$('eNameErr');err.textContent='';
+  if(!n){err.textContent='Enter the employee name.';return;}
+  if(employees().some(function(x){return x.key===empKey(n);})){err.textContent='That employee already exists.';return;}
+  registry.push({id:uid(),name:n,createdAt:new Date().toISOString()});saveRegistry();
+  $('eName').value='';empMsg='';renderAll();toast('Employee added.');
+});
+$('empRows').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-eact]');if(!b)return;
+  var a=b.getAttribute('data-eact'),k=b.getAttribute('data-k');empMsg='';
+  var emp=employees().filter(function(x){return x.key===k;})[0];
+  if(a==='view'){detailKey=k;detailAll=false;location.hash='performance';route();renderAll();}
+  else if(a==='adddeal'&&emp){
+    resetEditor();location.hash='pipeline';route();renderAll();
+    $('fEmp').value=emp.name;$('dealForm').scrollIntoView({block:'start'});$('fClient').focus({preventScroll:true});
+  }
+  else if(a==='export'&&emp){
+    var mine=deals.filter(function(d){return empKey(d.employee)===k;}).sort(function(x,y){return String(x.date).localeCompare(String(y.date));});
+    if(!mine.length){toast(emp.name+' has no deals to export.');return;}
+    var slug=emp.name.replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase()||'employee';
+    saveCsv('deals-'+slug+'-'+stamp()+'.csv',toCsv(DEAL_HEAD,dealRows(mine)));
+  }
+  else if(a==='rename'){removeKey=null;renameKey=k;renderEmp();var i=document.querySelector('#empRows input[data-rename]');if(i){i.focus();i.select();}}
+  else if(a==='renamesave'&&emp){
+    var inp=document.querySelector('#empRows input[data-rename]'),nn=cleanName(inp?inp.value:'');
+    if(!nn){empMsg='Enter a name.';renderEmp();return;}
+    var nk=empKey(nn),existing=employees().filter(function(x){return x.key===nk&&x.key!==k;})[0],target=existing?existing.name:nn;
+    deals=deals.map(function(d){return empKey(d.employee)===k?Object.assign({},d,{employee:target}):d;});
+    registry=registry.filter(function(r){return empKey(r.name)!==k;});
+    if(!registry.some(function(r){return empKey(r.name)===nk;}))registry.push({id:uid(),name:target,createdAt:new Date().toISOString()});
+    if(detailKey===k)detailKey=nk;
+    saveDeals();saveRegistry();renameKey=null;
+    empMsg=existing?emp.name+' was merged into '+target+'.':'Renamed to '+target+'.';renderAll();
+  }
+  else if(a==='cancel'){renameKey=null;removeKey=null;renderEmp();}
+  else if(a==='remove'){renameKey=null;removeKey=k;renderEmp();}
+  else if(a==='removeyes'){
+    if(statsFor(k).assigned>0){empMsg='This employee has deals and cannot be removed.';removeKey=null;renderEmp();return;}
+    registry=registry.filter(function(r){return empKey(r.name)!==k;});saveRegistry();removeKey=null;empMsg='Employee removed.';renderAll();
+  }
+});
+
+function renderAll(){renderPipeline();renderEmp();renderPerf();}
+
+/* ---- boot ---- */
+loadDeals();
+if(!storageOK)$('storeWarn').hidden=false;
+fillSelect($('fStatus'),STATUSES);
+resetEditor();
+showGate();
+})();
+</script>

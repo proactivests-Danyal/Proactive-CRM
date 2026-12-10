@@ -1,0 +1,1565 @@
+<title>Proactive CRM</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Working CRM for a renovation and fit-out company: clients, properties, pipeline deals, BOQ quotations, follow-ups and QuickBooks billing milestones. A Sales tab tracks deals by employee with win rates, revenue and CSV export. Opens behind a password login. Navy and white, saves to the page database. Also called a contractor CRM.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+  /* Layout: navy header with section tabs; each tab is one working screen. Starts empty and saves to the page database. */
+  :root {
+    --bg: #eef1f8; --surface: #ffffff; --ink: #0b1f4a; --muted: #5b6b8c; --line: #dbe1ee;
+    --hdr: #0b1f4a; --on-hdr: #ffffff; --on-hdr-muted: #aebbe0;
+    --bar: #0b1f4a; --bar-soft: #9db2e6; --accent: #2f5bd6; --chip: #e6ebf7; --sel: #eaf0fd;
+    --good: #177a4f; --bad: #b4291f;
+    --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+    --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #07122a; --surface: #0f2147; --ink: #f2f5fc; --muted: #9db0d6; --line: #1d3466;
+      --hdr: #0c1d44; --on-hdr: #ffffff; --on-hdr-muted: #9db0d6;
+      --bar: #8fb0ff; --bar-soft: #34508f; --accent: #8fb0ff; --chip: #173063; --sel: #15305f;
+      --good: #5fd09a; --bad: #ff8f84; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #07122a; --surface: #0f2147; --ink: #f2f5fc; --muted: #9db0d6; --line: #1d3466;
+    --hdr: #0c1d44; --on-hdr: #ffffff; --on-hdr-muted: #9db0d6;
+    --bar: #8fb0ff; --bar-soft: #34508f; --accent: #8fb0ff; --chip: #173063; --sel: #15305f;
+    --good: #5fd09a; --bad: #ff8f84; color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 14px; line-height: 1.5; }
+  h1, h2, h3 { font-family: var(--font-display); margin: 0; text-wrap: balance; }
+  .num { font-variant-numeric: tabular-nums; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+  header.top { background: var(--hdr); color: var(--on-hdr); margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: env(safe-area-inset-top, 0px); }
+  header.top .wrap { padding-block: 18px 0; }
+  .brandrow { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px 24px; flex-wrap: wrap; }
+  .brand .eyebrow { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--on-hdr-muted); }
+  .brand h1 { font-size: 24px; font-weight: 600; letter-spacing: -.01em; margin-top: 2px; }
+  nav.tabs { display: flex; gap: 2px; margin-top: 14px; overflow-x: auto; }
+  nav.tabs button { font: inherit; font-size: 13px; padding: 10px 14px; background: transparent; color: var(--on-hdr-muted); border: 0; border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap; }
+  nav.tabs button:hover { color: var(--on-hdr); }
+  nav.tabs button[aria-current="page"] { color: var(--on-hdr); border-bottom-color: var(--on-hdr); font-weight: 600; }
+  nav.tabs button:focus-visible { outline: 2px solid var(--on-hdr); outline-offset: -3px; }
+
+  main { padding-block: 22px 48px; display: grid; gap: 18px; }
+  section.view { display: grid; gap: 18px; }
+  .note { color: var(--muted); font-size: 12px; }
+  #status { margin: 0; min-height: 18px; }
+  #status.err { color: var(--bad); font-weight: 500; }
+
+  .kpis { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+  .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; min-width: 0; }
+  .kpi .lbl { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .kpi .val { font-family: var(--font-display); font-size: 28px; font-weight: 600; letter-spacing: -.02em; margin-top: 4px; }
+  .kpi .val small { font-size: 14px; font-weight: 500; color: var(--muted); margin-left: 3px; letter-spacing: 0; }
+  .kpi .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .kpi.alert .val { color: var(--bad); }
+
+  .row2 { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .rowA { display: grid; gap: 18px; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; min-width: 0; }
+  .panel h2 { font-size: 16px; font-weight: 600; }
+  .panel h3 { font-size: 13px; font-weight: 600; margin-top: 16px; }
+  .panel .hd { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .empty { color: var(--muted); padding: 10px 0 2px; }
+  .empty strong { color: var(--ink); font-weight: 600; }
+
+  form.f { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-items: end; padding-bottom: 16px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+  form.f.plain { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
+  form.f .wide { grid-column: 1 / -1; }
+  label.fl { display: grid; gap: 4px; font-size: 12px; color: var(--muted); min-width: 0; }
+  input, select, textarea { font: inherit; font-size: 14px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; width: 100%; min-width: 0; }
+  textarea { resize: vertical; }
+  input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  input:disabled, select:disabled, textarea:disabled { opacity: .55; }
+  .chk { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--ink); }
+  .chk input { width: auto; }
+  .btn { font: inherit; font-weight: 600; font-size: 13px; padding: 9px 16px; border: 0; border-radius: 6px; background: var(--ink); color: var(--surface); cursor: pointer; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .ghost { font: inherit; font-size: 12px; padding: 4px 9px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--ink); cursor: pointer; white-space: nowrap; }
+  .ghost:hover:not(:disabled) { background: var(--chip); }
+  .ghost:disabled { opacity: .5; cursor: default; }
+  .ghost.armed { border-color: var(--bad); color: var(--bad); font-weight: 600; }
+  .quick { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .bar-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 4px 0 12px; }
+
+  .stage { display: grid; grid-template-columns: 120px minmax(0, 1fr) 76px; gap: 10px; align-items: center; padding: 7px 0; }
+  .stage .name { font-weight: 500; }
+  .stage .name span { display: block; font-size: 12px; color: var(--muted); font-weight: 400; }
+  .track { height: 14px; background: var(--chip); border-radius: 4px; overflow: hidden; }
+  .fill { height: 100%; background: var(--bar); border-radius: 4px; }
+  .stage.won .fill { background: var(--accent); }
+  .stage .amt { text-align: right; font-weight: 600; }
+  .termsel { display: flex; gap: 6px; align-items: center; margin-top: 6px; font-size: 12px; color: var(--muted); }
+  .termsel select { width: auto; }
+  .srcs td, .srcs th { white-space: nowrap; }
+  .src { display: grid; grid-template-columns: 120px minmax(0, 1fr) 70px; gap: 10px; align-items: center; padding: 5px 0; }
+  .src .track { height: 10px; }
+  .src .fill { background: var(--bar-soft); }
+  .src.top .fill { background: var(--bar); }
+  .src .pct { text-align: right; color: var(--muted); }
+
+  svg.chart { width: 100%; height: auto; display: block; }
+  svg.chart text { fill: var(--muted); font-family: var(--font-body); font-size: 11px; }
+  svg.chart .grid { stroke: var(--line); stroke-width: 1; }
+  svg.chart .b { fill: var(--bar-soft); }
+  svg.chart .b.last { fill: var(--bar); }
+  svg.chart text.v { fill: var(--ink); font-weight: 600; }
+  svg.chart text.none { fill: var(--muted); font-size: 13px; }
+
+  .tbl { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 640px; }
+  th { text-align: left; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 500; padding: 0 10px 8px 0; }
+  td { padding: 10px 10px 10px 0; border-top: 1px solid var(--line); vertical-align: top; }
+  td.r, th.r { text-align: right; padding-right: 0; }
+  td .sub, .sub { color: var(--muted); font-size: 12px; }
+  td select { width: auto; padding: 5px 8px; font-size: 13px; }
+  td input { padding: 5px 8px; font-size: 13px; }
+  tr.click { cursor: pointer; }
+  tr.click:hover td, tr.sel td { background: var(--sel); }
+  tr.closed td { opacity: .62; }
+  tr.group td { background: var(--bg); font-weight: 600; font-size: 12px; letter-spacing: .04em; border-top: 1px solid var(--line); }
+  .acts-cell { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 99px; background: var(--chip); font-size: 12px; white-space: nowrap; }
+  .pill.warn { background: transparent; border: 1px solid var(--bad); color: var(--bad); margin-top: 4px; }
+  .pill.good { background: transparent; border: 1px solid var(--good); color: var(--good); }
+  .pill.dark { background: var(--ink); color: var(--surface); }
+
+  .grp h3 { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 14px 0 4px; }
+  .grp h3.over { color: var(--bad); }
+  .fu { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 10px 0 10px 10px; border-top: 1px solid var(--line); }
+  .fu.over { border-left: 3px solid var(--bad); }
+  .fu .what { font-weight: 500; overflow-wrap: anywhere; }
+  .fu .due { font-size: 12px; white-space: nowrap; color: var(--muted); text-align: right; }
+  .fu.over .due { color: var(--bad); font-weight: 600; }
+  .fu .btns { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
+  .fu.donef { opacity: .6; }
+  .act { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+  .act:first-child { border-top: 0; padding-top: 0; }
+  .act .when { color: var(--muted); font-size: 12px; }
+  .act .t { overflow-wrap: anywhere; }
+
+  .detail { border-color: var(--accent); }
+  .meta { display: flex; gap: 6px 18px; flex-wrap: wrap; color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+  .totals { margin-left: auto; width: 100%; max-width: 340px; min-width: 0; }
+  .totals td { padding: 6px 0; }
+  .totals tr:last-child td { font-weight: 700; border-top: 2px solid var(--ink); }
+  .totals table { min-width: 0; }
+  .copybox { margin-top: 12px; }
+  .copybox textarea { min-height: 140px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
+  .lockmsg { background: var(--chip); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; }
+  .costnote { color: var(--muted); font-size: 12px; margin-top: 8px; }
+
+  #login { min-height: 100vh; margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding: calc(env(safe-area-inset-top, 0px) + 32px) max(16px, env(safe-area-inset-right, 0px)) 32px max(16px, env(safe-area-inset-left, 0px)); background: var(--hdr); display: flex; align-items: center; justify-content: center; }
+  .login-card { background: var(--surface); color: var(--ink); width: 100%; max-width: 380px; border-radius: 12px; padding: 28px 24px; display: grid; gap: 14px; box-shadow: 0 14px 44px rgba(0, 0, 0, .35); }
+  .login-card .eyebrow { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .login-card h1 { font-size: 28px; font-weight: 600; letter-spacing: -.01em; margin-top: -8px; }
+  .login-card .sub { margin: -6px 0 0; color: var(--muted); }
+  .pwrow { display: flex; gap: 8px; }
+  .pwrow input { flex: 1; min-width: 0; }
+  .top .ghost { color: var(--on-hdr); border-color: var(--on-hdr-muted); }
+  .top .ghost:hover:not(:disabled) { background: rgba(255, 255, 255, .12); }
+  main, section.view { grid-template-columns: minmax(0, 1fr); }
+  .ghost[aria-pressed="true"], .ghost[aria-pressed="true"]:hover:not(:disabled) { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+  .pill.lost { background: transparent; border: 1px solid var(--bad); color: var(--bad); }
+  .filters { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-items: end; margin-bottom: 12px; }
+  .errmsg { color: var(--bad); font-size: 12px; min-height: 16px; }
+  .linkb { font: inherit; font-weight: 600; background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; text-align: left; }
+  .linkb:hover { text-decoration: underline; }
+  .sorth { font: inherit; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); background: none; border: 0; padding: 0; cursor: pointer; font-weight: 500; }
+  .sorth:hover { color: var(--ink); }
+  .subtabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  @media (max-width: 880px) { .row2, .rowA { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 480px) {
+    .stage { grid-template-columns: 92px minmax(0, 1fr) 62px; }
+    .src { grid-template-columns: 96px minmax(0, 1fr) 60px; }
+    .kpi .val { font-size: 24px; }
+  }
+  @media (prefers-reduced-motion: no-preference) { .fill { transition: width .35s ease; } }
+</style>
+
+<section id="login" aria-label="Sign in">
+  <form class="login-card" id="loginForm" autocomplete="on" novalidate>
+    <div class="eyebrow">Proactive Renovations &amp; Fitouts</div>
+    <h1>CRM</h1>
+    <p class="sub">Sign in to continue.</p>
+    <label class="fl" for="lu">Username<input id="lu" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+    <label class="fl" for="lp">Password
+      <span class="pwrow"><input id="lp" name="password" type="password" autocomplete="current-password"><button class="ghost" type="button" id="togglePw" aria-pressed="false">Show</button></span>
+    </label>
+    <div class="errmsg" id="loginErr" role="alert"></div>
+    <button class="btn" type="submit" id="loginBtn">Sign in</button>
+  </form>
+</section>
+
+<header class="top" hidden>
+  <div class="wrap">
+    <div class="brandrow">
+      <div class="brand">
+        <div class="eyebrow">Proactive Renovations &amp; Fitouts</div>
+        <h1>CRM</h1>
+      </div>
+      <button class="ghost" type="button" id="logoutBtn">Logout</button>
+    </div>
+    <nav class="tabs" id="nav" aria-label="Sections">
+      <button type="button" data-view="dashboard">Dashboard</button>
+      <button type="button" data-view="pipeline">Pipeline</button>
+      <button type="button" data-view="clients">Clients</button>
+      <button type="button" data-view="properties">Properties</button>
+      <button type="button" data-view="quotes">Quotes</button>
+      <button type="button" data-view="followups">Follow-ups</button>
+      <button type="button" data-view="billing">Billing</button>
+      <button type="button" data-view="sales">Sales</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" hidden>
+  <p class="note" id="status" role="status">Loading saved data…</p>
+
+  <!-- DASHBOARD -->
+  <section class="view" id="v-dashboard">
+    <div class="kpis" aria-label="Key figures">
+      <div class="kpi"><div class="lbl">Open pipeline</div><div class="val num" id="k-pipe"></div><div class="sub" id="k-pipe-s"></div></div>
+      <div class="kpi"><div class="lbl">Won</div><div class="val num" id="k-won"></div><div class="sub" id="k-won-s"></div></div>
+      <div class="kpi"><div class="lbl">Win rate</div><div class="val num" id="k-win"></div><div class="sub" id="k-win-s"></div></div>
+      <div class="kpi"><div class="lbl">Quotes out</div><div class="val num" id="k-q"></div><div class="sub" id="k-q-s"></div></div>
+      <div class="kpi" id="k-fu-card"><div class="lbl">Follow-ups due</div><div class="val num" id="k-fu"></div><div class="sub" id="k-fu-s"></div></div>
+      <div class="kpi"><div class="lbl">Awaiting payment</div><div class="val num" id="k-pay"></div><div class="sub" id="k-pay-s"></div></div>
+    </div>
+    <div class="row2">
+      <div class="panel">
+        <div class="hd"><h2>Pipeline by stage</h2><span class="note">Current snapshot</span></div>
+        <div id="stages"></div>
+      </div>
+      <div class="panel">
+        <div class="hd"><h2>Follow-ups due</h2><span class="note" id="dash-fu-note"></span></div>
+        <div id="dash-fus"></div>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="panel">
+        <div class="hd"><h2>Won revenue by month</h2>
+          <div class="quick" role="group" aria-label="Period"><button class="ghost" type="button" id="r-year">This year</button><button class="ghost" type="button" id="r-4">Last 4 months</button></div>
+        </div>
+        <svg class="chart" id="chart" viewBox="0 0 640 260" role="img" aria-label="Won revenue by month in dirhams"></svg>
+      </div>
+      <div class="panel">
+        <div class="hd"><h2>Lead sources</h2><span class="note">All deals, AED</span></div>
+        <div class="tbl"><div id="sources"></div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="hd"><h2>Recent activity</h2></div>
+      <div id="acts"></div>
+    </div>
+  </section>
+
+  <!-- PIPELINE -->
+  <section class="view" id="v-pipeline" hidden>
+    <div class="panel">
+      <div class="hd"><h2>New deal</h2><span class="note" id="deal-hint"></span></div>
+      <form class="f" id="deal-form" autocomplete="off">
+        <label class="fl wide" for="d-title">Project<input id="d-title" required maxlength="140" placeholder="e.g. Villa 12 full renovation"></label>
+        <label class="fl" for="d-prop">Property<select id="d-prop" required></select></label>
+        <label class="fl" for="d-client">Client who asked<select id="d-client" required></select></label>
+        <label class="fl" for="d-service">Service<select id="d-service"><option value="Renovation">Renovation</option><option value="Fitout">Fitout</option></select></label>
+        <label class="fl" for="d-stage">Stage<select id="d-stage"><option value="new_inquiry">New inquiry</option><option value="survey_scheduled">Survey scheduled</option><option value="quote_sent">Quote sent</option><option value="negotiation">Negotiation</option></select></label>
+        <label class="fl" for="d-value">Estimated value (AED)<input id="d-value" type="number" min="0" step="1000" inputmode="numeric" placeholder="0"></label>
+        <label class="fl" for="d-close">Expected close<input id="d-close" type="date"></label>
+        <label class="fl" for="d-source">Lead source<input id="d-source" list="sources-list" maxlength="60" placeholder="Referral, Instagram…"></label>
+        <datalist id="sources-list"><option>Referral</option><option>Instagram</option><option>Repeat developer</option><option>Walk-in</option><option>Website</option><option>Other</option></datalist>
+        <label class="chk" for="d-fu"><input id="d-fu" type="checkbox" checked> Schedule a follow-up in 2 days</label>
+        <button class="btn" id="d-add" type="submit">Add deal</button>
+      </form>
+      <div class="hd"><h2>Deals</h2><span class="note" id="deals-note"></span></div>
+      <div class="tbl"><table><thead><tr><th>Project</th><th>Stage</th><th>Close</th><th class="r">Value</th><th class="r"></th></tr></thead><tbody id="deals"></tbody></table></div>
+      <div id="deals-empty"></div>
+    </div>
+  </section>
+
+  <!-- CLIENTS -->
+  <section class="view" id="v-clients" hidden>
+    <div class="panel">
+      <div class="hd"><h2>New client</h2></div>
+      <form class="f" id="client-form" autocomplete="off">
+        <label class="fl" for="c-name">Name<input id="c-name" required maxlength="120" placeholder="Person or company"></label>
+        <label class="fl" for="c-kind">Type<select id="c-kind"><option value="homeowner">Homeowner</option><option value="landlord">Landlord</option><option value="commercial_tenant">Commercial tenant</option><option value="property_manager">Property manager</option><option value="developer">Developer</option><option value="other">Other</option></select></label>
+        <label class="fl" for="c-phone">Phone<input id="c-phone" type="tel" maxlength="40"></label>
+        <label class="fl" for="c-email">Email<input id="c-email" type="email" maxlength="120"></label>
+        <label class="chk" for="c-wa"><input id="c-wa" type="checkbox"> OK to message on WhatsApp</label>
+        <button class="btn" id="c-add" type="submit">Add client</button>
+      </form>
+      <div class="hd"><h2>Clients</h2><label class="fl" for="c-search" style="min-width:200px"><input id="c-search" type="search" placeholder="Search name, phone, email"></label></div>
+      <div class="tbl"><table><thead><tr><th>Name</th><th>Phone</th><th>Email</th><th class="r">Properties</th><th class="r">Deals</th></tr></thead><tbody id="clients"></tbody></table></div>
+      <div id="clients-empty"></div>
+    </div>
+    <div class="panel detail" id="c-detail" hidden>
+      <div class="hd"><h2 id="c-d-title"></h2><button class="ghost" type="button" data-act="closeclient">Close</button></div>
+      <div class="meta" id="c-d-meta"></div>
+      <h3>Properties</h3><div id="c-d-props"></div>
+      <h3>Deals</h3><div id="c-d-deals"></div>
+      <h3>Timeline</h3><div id="c-d-time"></div>
+      <div class="bar-actions" style="margin-top:14px"><button class="ghost" type="button" data-act="rmclient" id="c-d-rm">Remove client</button></div>
+    </div>
+  </section>
+
+  <!-- PROPERTIES -->
+  <section class="view" id="v-properties" hidden>
+    <div class="panel">
+      <div class="hd"><h2>New property</h2><span class="note">A property is a place. Owners and tenants are linked to it with dates.</span></div>
+      <form class="f" id="prop-form" autocomplete="off">
+        <label class="fl" for="p-label">Name<input id="p-label" required maxlength="120" placeholder="e.g. Villa 12, Mirador"></label>
+        <label class="fl" for="p-type">Type<select id="p-type"><option value="villa">Villa</option><option value="apartment">Apartment</option><option value="office">Office</option><option value="retail_unit">Retail unit</option><option value="warehouse">Warehouse</option><option value="hospitality">Hospitality</option><option value="other">Other</option></select></label>
+        <label class="fl" for="p-community">Community<input id="p-community" maxlength="80"></label>
+        <label class="fl" for="p-building">Building<input id="p-building" maxlength="80"></label>
+        <label class="fl" for="p-unit">Unit<input id="p-unit" maxlength="40"></label>
+        <label class="fl" for="p-area">Area (sqm)<input id="p-area" type="number" min="0" step="0.1" inputmode="decimal"></label>
+        <label class="fl" for="p-noc">NOC status<select id="p-noc"><option value="not_required">Not required</option><option value="required">Required</option><option value="requested">Requested</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></label>
+        <label class="fl" for="p-owner">Current owner<select id="p-owner"></select></label>
+        <label class="fl wide" for="p-access">Access notes and building rules<input id="p-access" maxlength="300" placeholder="Working hours, service lift, parking, security deposit"></label>
+        <button class="btn" id="p-add" type="submit">Add property</button>
+      </form>
+      <div class="hd"><h2>Properties</h2><label class="fl" for="p-search" style="min-width:200px"><input id="p-search" type="search" placeholder="Search name, community, unit"></label></div>
+      <div class="tbl"><table><thead><tr><th>Property</th><th>Type</th><th>Area</th><th>NOC</th><th>Owner now</th><th class="r">Deals</th></tr></thead><tbody id="props"></tbody></table></div>
+      <div id="props-empty"></div>
+    </div>
+    <div class="panel detail" id="p-detail" hidden>
+      <div class="hd"><h2 id="p-d-title"></h2><button class="ghost" type="button" data-act="closeprop">Close</button></div>
+      <div class="meta" id="p-d-meta"></div>
+      <h3>Owners, tenants and managers</h3>
+      <div class="tbl"><table><thead><tr><th>Client</th><th>Role</th><th>From</th><th>To</th><th class="r"></th></tr></thead><tbody id="p-d-parties"></tbody></table></div>
+      <form class="f plain" id="party-form" autocomplete="off" style="margin-top:12px">
+        <label class="fl" for="pt-client">Client<select id="pt-client" required></select></label>
+        <label class="fl" for="pt-rel">Role<select id="pt-rel"><option value="owner">Owner</option><option value="tenant">Tenant</option><option value="property_manager">Property manager</option><option value="occupant">Occupant</option></select></label>
+        <label class="fl" for="pt-from">From<input id="pt-from" type="date" required></label>
+        <button class="btn" id="pt-add" type="submit">Link client</button>
+      </form>
+      <h3>Deals at this property</h3><div id="p-d-deals"></div>
+      <h3>Timeline</h3><div id="p-d-time"></div>
+      <div class="bar-actions" style="margin-top:14px"><button class="ghost" type="button" data-act="rmprop" id="p-d-rm">Remove property</button></div>
+    </div>
+  </section>
+
+  <!-- QUOTES -->
+  <section class="view" id="v-quotes" hidden>
+    <div class="panel">
+      <div class="hd"><h2>Quotations</h2><span class="note">Create a quote from a deal on the Pipeline tab.</span></div>
+      <div class="tbl"><table><thead><tr><th>Quote</th><th>Project</th><th>Client</th><th>Status</th><th class="r">Net value</th></tr></thead><tbody id="quotes"></tbody></table></div>
+      <div id="quotes-empty"></div>
+    </div>
+    <div class="panel detail" id="q-panel" hidden>
+      <div class="hd"><h2 id="q-title"></h2><button class="ghost" type="button" data-act="closequote">Close</button></div>
+      <div class="meta" id="q-meta"></div>
+      <div class="lockmsg" id="q-lock" hidden></div>
+      <div class="bar-actions" id="q-actions"></div>
+      <div id="q-items"></div>
+      <div class="totals" id="q-totals"></div>
+      <div id="q-cost"></div>
+
+      <div id="q-edit">
+        <h3>Add a line</h3>
+        <form class="f" id="item-form" autocomplete="off">
+          <label class="fl" for="i-section">Section<input id="i-section" list="sections-list" maxlength="60" placeholder="Civil, MEP, Joinery, Flooring"></label>
+          <datalist id="sections-list"></datalist>
+          <label class="fl wide" for="i-desc">Description<input id="i-desc" required maxlength="200"></label>
+          <label class="fl" for="i-unit">Unit<select id="i-unit"><option>nos</option><option>sqm</option><option>sqft</option><option>lm</option><option>m</option><option>set</option><option>ls</option><option>day</option></select></label>
+          <label class="fl" for="i-qty">Quantity<input id="i-qty" type="number" min="0" step="0.001" value="1" required></label>
+          <label class="fl" for="i-price">Rate (AED)<input id="i-price" type="number" min="0" step="0.01" required></label>
+          <label class="fl" for="i-cost" id="i-cost-wrap">Internal cost per unit (AED)<input id="i-cost" type="number" min="0" step="0.01"></label>
+          <button class="btn" id="i-add" type="submit">Add line</button>
+        </form>
+        <h3>Quote settings</h3>
+        <form class="f plain" id="qset-form" autocomplete="off">
+          <label class="fl" for="qs-disc">Discount %<input id="qs-disc" type="number" min="0" max="100" step="0.01"></label>
+          <label class="fl" for="qs-vat">VAT %<input id="qs-vat" type="number" min="0" max="100" step="0.01"></label>
+          <label class="fl" for="qs-valid">Valid until<input id="qs-valid" type="date"></label>
+          <label class="fl wide" for="qs-terms">Terms<textarea id="qs-terms" rows="4"></textarea></label>
+          <button class="btn" id="qs-save" type="submit">Save settings</button>
+        </form>
+      </div>
+
+      <div id="q-send" hidden>
+        <h3>Client decision</h3>
+        <form class="f plain" id="accept-form" autocomplete="off">
+          <label class="fl" for="q-accby">Accepted by (client name)<input id="q-accby" maxlength="120"></label>
+          <label class="fl" for="q-m1">Deposit %<input id="q-m1" type="number" min="0" max="100" step="1" value="30"></label>
+          <label class="fl" for="q-m2">Progress %<input id="q-m2" type="number" min="0" max="100" step="1" value="60"></label>
+          <label class="fl" for="q-m3">Retention %<input id="q-m3" type="number" min="0" max="100" step="1" value="10"></label>
+          <button class="btn" id="q-accept" type="submit">Record acceptance and win deal</button>
+        </form>
+        <p class="note">Acceptance marks the deal won and creates the three billing milestones. The percentages must add up to 100.</p>
+      </div>
+      <div class="copybox" id="copybox" hidden>
+        <label class="fl" for="copytext">Select all and copy<textarea id="copytext" readonly></textarea></label>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOLLOW-UPS -->
+  <section class="view" id="v-followups" hidden>
+    <div class="panel">
+      <div class="hd"><h2>Follow-ups</h2><span class="note" id="fu-note"></span></div>
+      <form class="f" id="fu-form" autocomplete="off">
+        <label class="fl wide" for="fu-text">What needs following up<input id="fu-text" required maxlength="200" placeholder="e.g. Chase approval on the revised BOQ"></label>
+        <label class="fl" for="fu-deal">Deal<select id="fu-deal"><option value="">No deal linked</option></select></label>
+        <label class="fl" for="fu-channel">How<select id="fu-channel"><option value="call">Call</option><option value="whatsapp">WhatsApp</option><option value="email">Email</option><option value="meeting">Meeting</option><option value="site_visit">Site visit</option></select></label>
+        <label class="fl" for="fu-due">Due date<input id="fu-due" type="date" required></label>
+        <div class="quick" aria-label="Quick dates"><button class="ghost" type="button" data-days="1">Tomorrow</button><button class="ghost" type="button" data-days="3">In 3 days</button><button class="ghost" type="button" data-days="7">Next week</button></div>
+        <button class="btn" id="fu-add" type="submit">Add follow-up</button>
+      </form>
+      <div id="fus"></div>
+    </div>
+    <div class="panel">
+      <div class="hd"><h2>Past clients to reconnect</h2><span class="note" id="dormant-note"></span></div>
+      <p class="note">Clients with a finished project, no open deal, no open follow-up and no contact for 30 days. Good for repeat work and maintenance.</p>
+      <div id="dormant"></div>
+    </div>
+  </section>
+
+  <!-- BILLING -->
+  <section class="view" id="v-billing" hidden>
+    <div class="kpis">
+      <div class="kpi"><div class="lbl">Contract value</div><div class="val num" id="b-total"></div><div class="sub" id="b-total-s"></div></div>
+      <div class="kpi"><div class="lbl">To invoice</div><div class="val num" id="b-todo"></div><div class="sub">Milestones not yet in QuickBooks</div></div>
+      <div class="kpi"><div class="lbl">Invoiced, unpaid</div><div class="val num" id="b-unpaid"></div><div class="sub" id="b-unpaid-s">Including VAT</div></div>
+      <div class="kpi"><div class="lbl">Paid</div><div class="val num" id="b-paid"></div><div class="sub">Including VAT</div></div>
+    </div>
+    <div class="panel">
+      <div class="hd"><h2>Milestones and QuickBooks invoices</h2><span class="note">Create the invoice in QuickBooks, then enter its number here.</span></div>
+      <div class="tbl"><table><thead><tr><th>Milestone</th><th class="r">Amount</th><th class="r">With VAT</th><th>QuickBooks invoice</th><th>Status</th><th class="r"></th></tr></thead><tbody id="ms"></tbody></table></div>
+      <div id="ms-empty"></div>
+      <p class="note">This page does not connect to QuickBooks. It records which milestones are invoiced and paid; payments are marked by hand. Marking an invoice creates a "Chase payment" follow-up on its due date, and marking it paid completes that follow-up.</p>
+    </div>
+  </section>
+  <!-- SALES -->
+  <section class="view" id="v-sales" hidden>
+    <div class="kpis" id="s-kpis" aria-label="Sales figures"></div>
+    <div class="subtabs" id="s-tabs" role="group" aria-label="Sales sections">
+      <button class="ghost" type="button" data-stab="deals" aria-pressed="true">Deals</button>
+      <button class="ghost" type="button" data-stab="employees" aria-pressed="false">Employees</button>
+      <button class="ghost" type="button" data-stab="performance" aria-pressed="false">Employee performance</button>
+    </div>
+
+    <div class="view" id="s-deals">
+      <div class="panel">
+        <div class="hd"><h2 id="s-form-title">Add a sales deal</h2><span class="note">Sales team deals, separate from the renovation pipeline. Amounts in AED.</span></div>
+        <form class="f" id="s-deal-form" autocomplete="off" novalidate>
+          <label class="fl" for="s-client">Client / customer name<input id="s-client" maxlength="120"></label>
+          <label class="fl" for="s-deal">Deal / product name<input id="s-deal" maxlength="120"></label>
+          <label class="fl" for="s-value">Deal value (AED)<input id="s-value" type="number" min="0" step="0.01" inputmode="decimal"></label>
+          <label class="fl" for="s-status">Status<select id="s-status"></select></label>
+          <label class="fl" for="s-emp">Closed by (employee name)<input id="s-emp" list="s-emp-list" maxlength="80"></label>
+          <datalist id="s-emp-list"></datalist>
+          <label class="fl" for="s-date">Closing date<input id="s-date" type="date"></label>
+          <div class="quick wide" id="s-emp-chips"></div>
+          <label class="fl wide" for="s-notes">Notes (optional)<textarea id="s-notes" rows="2" maxlength="300"></textarea></label>
+          <div class="wide quick">
+            <button class="btn" id="s-save" type="submit">Add deal</button>
+            <button class="ghost" id="s-cancel" type="button" data-sact="cancelform" hidden>Cancel edit</button>
+            <span class="errmsg" id="s-err" role="alert"></span>
+          </div>
+        </form>
+      </div>
+      <div class="panel">
+        <div class="hd"><h2>Sales pipeline</h2><button class="ghost" type="button" data-sact="x-deals">Export deals to CSV</button></div>
+        <div class="filters">
+          <label class="fl" for="f-q">Search<input id="f-q" type="search" placeholder="Client, deal, employee or notes"></label>
+          <label class="fl" for="f-status">Status<select id="f-status"></select></label>
+          <label class="fl" for="f-emp">Employee<select id="f-emp"></select></label>
+          <div><button class="ghost" type="button" data-sact="clearfilters">Clear filters</button></div>
+        </div>
+        <div class="tbl"><table><thead><tr><th>Client</th><th>Deal</th><th>Employee</th><th>Status</th><th><button class="sorth" type="button" data-sact="sort" data-key="date" id="s-th-date">Closing date</button></th><th class="r"><button class="sorth" type="button" data-sact="sort" data-key="value" id="s-th-value">Value</button></th><th class="r"></th></tr></thead><tbody id="s-rows"></tbody></table></div>
+        <div id="s-rows-empty"></div>
+        <p class="note" id="s-sum"></p>
+      </div>
+    </div>
+
+    <div class="view" id="s-employees" hidden>
+      <div class="panel">
+        <div class="hd"><h2>Add an employee</h2></div>
+        <form class="f plain" id="s-emp-form" autocomplete="off" novalidate>
+          <label class="fl" for="s-emp-name">Employee name<input id="s-emp-name" maxlength="80"></label>
+          <button class="btn" id="s-emp-add" type="submit">Add employee</button>
+          <span class="errmsg wide" id="s-emp-err" role="alert"></span>
+        </form>
+        <p class="note">Employees added here appear in the deal form's quick select and in Employee performance. A name typed into a deal is added automatically.</p>
+      </div>
+      <div class="panel">
+        <div class="hd"><h2>Employees</h2><span class="note" id="s-emp-msg" role="status"></span></div>
+        <div class="tbl"><table><thead><tr><th>Employee</th><th class="r">Deals</th><th class="r">Closed won</th><th class="r">Revenue closed</th><th class="r">Options</th></tr></thead><tbody id="s-emp-rows"></tbody></table></div>
+        <div id="s-emp-empty"></div>
+        <p class="note">Rename an employee to update all their deals. Renaming to a name that already exists merges the two. Remove works only for employees with no deals.</p>
+      </div>
+    </div>
+
+    <div class="view" id="s-performance" hidden>
+      <div class="panel" id="s-perf-list">
+        <div class="hd"><h2>Employee performance</h2>
+          <span class="quick"><button class="ghost" type="button" data-sact="x-perf">Export performance to CSV</button><button class="ghost" type="button" data-sact="x-all">Export all deals to CSV</button></span>
+        </div>
+        <div class="tbl"><table><thead><tr><th>Employee</th><th class="r">Deals assigned</th><th class="r">Deals closed (won)</th><th class="r">Revenue closed</th><th class="r">Win rate</th></tr></thead><tbody id="s-perf-rows"></tbody></table></div>
+        <div id="s-perf-empty"></div>
+        <p class="note">Win rate = Closed Won ÷ (Closed Won + Closed Lost). Open deals count only once they are won or lost. Select a name to see their deals.</p>
+      </div>
+      <div class="panel detail" id="s-perf-detail" hidden>
+        <div class="hd"><div><button class="linkb" type="button" data-sact="back">← All employees</button><h2 id="s-det-name" style="margin-top:6px"></h2></div>
+          <span class="quick"><button class="ghost" type="button" data-sact="seg-won" id="s-seg-won" aria-pressed="true">Closed won</button><button class="ghost" type="button" data-sact="seg-all" id="s-seg-all" aria-pressed="false">All deals</button></span>
+        </div>
+        <div class="kpis" id="s-det-stats"></div>
+        <div class="tbl"><table><thead><tr><th>Client</th><th>Deal</th><th class="r">Value</th><th>Status</th><th>Closing date</th></tr></thead><tbody id="s-det-rows"></tbody></table></div>
+        <p class="note" id="s-det-sum"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var STAGES = [["new_inquiry", "New inquiry"], ["survey_scheduled", "Survey scheduled"], ["quote_sent", "Quote sent"], ["negotiation", "Negotiation"], ["won", "Won"], ["lost", "Lost"]];
+  var OPEN = ["new_inquiry", "survey_scheduled", "quote_sent", "negotiation"];
+  var KIND = { homeowner: "Homeowner", landlord: "Landlord", commercial_tenant: "Commercial tenant", property_manager: "Property manager", developer: "Developer", other: "Other" };
+  var PTYPE = { villa: "Villa", apartment: "Apartment", office: "Office", retail_unit: "Retail unit", warehouse: "Warehouse", hospitality: "Hospitality", other: "Other" };
+  var NOC = { not_required: "Not required", required: "Required", requested: "Requested", approved: "Approved", rejected: "Rejected" };
+  var REL = { owner: "Owner", tenant: "Tenant", property_manager: "Property manager", occupant: "Occupant" };
+  var CHAN = { call: "Call", whatsapp: "WhatsApp", email: "Email", meeting: "Meeting", site_visit: "Site visit" };
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var VIEWS = ["dashboard", "pipeline", "clients", "properties", "quotes", "followups", "billing", "sales"];
+  var DEFAULT_TERMS = "Payment: 30% deposit, 60% progress, 10% on handover.\nValidity: 30 days from the quotation date.\nExcludes any work not listed in this BOQ.";
+
+  var db = null, canWrite = false, isAdmin = false, busy = false;
+  var S = { clients: [], properties: [], deals: [], quotes: [], followups: [], milestones: [], activity: [], salesDeals: [], salesEmps: [] };
+  var COSTS = {}, X = { c: {}, p: {}, d: {}, q: {} };
+  var view = "dashboard", range = "year", armed = null, pendingLost = "", selClient = "", selProp = "", selQuote = "", qFormFor = "";
+  var loaded = {}, loadTimer = null;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function today() { return ymd(new Date()); }
+  function addDays(s, n) { var p = s.split("-"); return ymd(new Date(+p[0], +p[1] - 1, +p[2] + n)); }
+  function daysBetween(a, b) { var p = a.split("-"), q = b.split("-"); return Math.round((Date.UTC(+q[0], +q[1] - 1, +q[2]) - Date.UTC(+p[0], +p[1] - 1, +p[2])) / 864e5); }
+  function dlabel(s) { if (!s) return ""; var p = String(s).split("-"); return (+p[2]) + " " + MON[+p[1] - 1]; }
+  function stageName(k) { for (var i = 0; i < STAGES.length; i++) if (STAGES[i][0] === k) return STAGES[i][1]; return k; }
+  function parts(v) { v = +v || 0; if (v >= 1e6) return [String(parseFloat((v / 1e6).toFixed(2))), "M"]; if (v >= 1e3) return [String(parseFloat((v / 1e3).toFixed(0))), "K"]; return [String(Math.round(v)), ""]; }
+  function short(v) { var p = parts(v); return p[0] + p[1]; }
+  function money(n) { return "AED " + Math.round(+n || 0).toLocaleString("en-US"); }
+  function money2(n) { return "AED " + (+n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function r2(n) { return Math.round((+n || 0) * 100) / 100; }
+  function byName(a, b) { return String(a.name || a.label || a.title || "").localeCompare(String(b.name || b.label || b.title || "")); }
+  function isOpen(d) { return OPEN.indexOf(d.stage) >= 0; }
+  function ue(m) { var e = new Error(m); e.user = true; return e; }
+  function dis() { return canWrite ? "" : " disabled"; }
+
+  /* ---------- status + guarded writes ---------- */
+  function setStatus(text, isErr) { var s = $("status"); s.className = "note" + (isErr ? " err" : ""); s.textContent = text; }
+  function okStatus() { setStatus(canWrite ? "Saved to this page. Everything you add stays here." : "Read-only view.", false); }
+  function fail(e) {
+    if (e && e.user) return setStatus(e.message, true);
+    setStatus("Could not save: " + ((e && e.message) || "try again") + (e && e.code === "invalid_argument" ? " (you may only have view access)" : ""), true);
+  }
+  function setBusy(b) { var els = document.querySelectorAll("main button.btn"); for (var i = 0; i < els.length; i++) els[i].disabled = b || !canWrite; }
+  async function run(fn) {
+    if (!canWrite || busy) return;
+    busy = true; setBusy(true);
+    try { await fn(); okStatus(); } catch (e) { fail(e); }
+    busy = false; setBusy(false);
+  }
+  function col(n) { return db.collection(n); }
+  async function add(n, data) { var r = col(n).doc(); await r.set(data); return r.id; }
+  async function upd(n, id, data) { await db.doc(n + "/" + id).update(data); }
+  async function del(n, id) { await db.doc(n + "/" + id).delete(); }
+  function log(text, o) { o = o || {}; return add("activity", { text: text, at: new Date().toISOString(), clientId: o.clientId || "", propertyId: o.propertyId || "", dealId: o.dealId || "" }); }
+
+  /* ---------- derived data ---------- */
+  function reindex() {
+    X = { c: {}, p: {}, d: {}, q: {} };
+    S.clients.forEach(function (c) { X.c[c.id] = c; });
+    S.properties.forEach(function (p) { X.p[p.id] = p; });
+    S.deals.forEach(function (d) { X.d[d.id] = d; });
+    S.quotes.forEach(function (q) { X.q[q.id] = q; });
+  }
+  function curParties(p) { var t = today(); return (p.parties || []).filter(function (x) { return !x.to || x.to > t; }); }
+  function ownerOf(p) { var o = curParties(p).filter(function (x) { return x.relation === "owner"; })[0]; return o ? X.c[o.clientId] : null; }
+  function dealQuotes(did) { return S.quotes.filter(function (q) { return q.dealId === did; }); }
+  function hasOpenFu(did) { return S.followups.some(function (f) { return f.dealId === did && !f.done; }); }
+  function qtot(q) {
+    var items = q.items || [], sub = 0, i;
+    for (i = 0; i < items.length; i++) sub += (+items[i].qty || 0) * (+items[i].price || 0);
+    var disc = sub * (+q.discount || 0) / 100, net = sub - disc, vat = net * (+q.vat || 0) / 100, cost = null, cc = COSTS[q.id];
+    if (cc) { cost = 0; for (i = 0; i < items.length; i++) cost += (+items[i].qty || 0) * (+cc[items[i].id] || 0); }
+    return { sub: sub, disc: disc, net: net, vat: vat, total: net + vat, cost: cost, margin: (cost !== null && net > 0) ? (net - cost) / net * 100 : null };
+  }
+  function monthsFor() {
+    var now = new Date(), out = [], i;
+    if (range === "year") { for (i = 0; i < 12; i++) out.push({ key: now.getFullYear() + "-" + pad(i + 1), label: MON[i] }); }
+    else { for (i = 3; i >= 0; i--) { var d = new Date(now.getFullYear(), now.getMonth() - i, 1); out.push({ key: d.getFullYear() + "-" + pad(d.getMonth() + 1), label: MON[d.getMonth()] }); } }
+    return out;
+  }
+  function keysOf(months) { var k = {}; months.forEach(function (m) { k[m.key] = 1; }); return k; }
+  function setOptions(id, html) { var el = $(id), cur = el.value; el.innerHTML = html; if (cur) el.value = cur; if (el.selectedIndex < 0) el.selectedIndex = 0; }
+
+  /* ---------- navigation ---------- */
+  function showView(v) {
+    if (VIEWS.indexOf(v) < 0) v = "dashboard";
+    view = v;
+    VIEWS.forEach(function (n) { $("v-" + n).hidden = n !== v; });
+    var b = document.querySelectorAll("#nav button");
+    for (var i = 0; i < b.length; i++) { if (b[i].getAttribute("data-view") === v) b[i].setAttribute("aria-current", "page"); else b[i].removeAttribute("aria-current"); }
+  }
+  function go(v) { if (location.hash.slice(1) === v) showView(v); else location.hash = v; }
+
+  /* ---------- dashboard ---------- */
+  function renderDash() {
+    var open = S.deals.filter(isOpen), months = monthsFor(), keys = keysOf(months);
+    var wonIn = S.deals.filter(function (d) { return d.stage === "won" && d.wonAt && keys[d.wonAt.slice(0, 7)]; });
+    var lostIn = S.deals.filter(function (d) { return d.stage === "lost" && d.lostAt && keys[d.lostAt.slice(0, 7)]; });
+    var sum = function (a) { return a.reduce(function (s, d) { return s + (+d.value || 0); }, 0); };
+    function setV(id, v) { var p = parts(v); $(id).innerHTML = esc(p[0]) + (p[1] ? "<small>" + p[1] + "</small>" : ""); }
+    setV("k-pipe", sum(open)); $("k-pipe-s").textContent = open.length + (open.length === 1 ? " open deal" : " open deals") + ", AED";
+    setV("k-won", sum(wonIn)); $("k-won-s").textContent = wonIn.length + (wonIn.length === 1 ? " project" : " projects") + ", AED";
+    var closed = wonIn.length + lostIn.length;
+    $("k-win").innerHTML = closed ? Math.round(wonIn.length / closed * 100) + "<small>%</small>" : "–";
+    $("k-win-s").textContent = closed ? wonIn.length + " won, " + lostIn.length + " lost" : "Needs a won or lost deal";
+    var sent = S.quotes.filter(function (q) { return q.status === "sent"; });
+    setV("k-q", sent.reduce(function (s, q) { return s + qtot(q).net; }, 0));
+    $("k-q-s").textContent = sent.length + (sent.length === 1 ? " quote" : " quotes") + " awaiting a decision";
+    var t = today(), pend = S.followups.filter(function (f) { return !f.done; });
+    var over = pend.filter(function (f) { return f.due < t; }).length, dueToday = pend.filter(function (f) { return f.due === t; }).length;
+    $("k-fu").textContent = String(over + dueToday); $("k-fu-s").textContent = over + " overdue, " + dueToday + " today";
+    $("k-fu-card").className = "kpi" + (over ? " alert" : "");
+    var unpaid = S.milestones.filter(function (m) { return m.status === "invoiced"; });
+    setV("k-pay", unpaid.reduce(function (s, m) { return s + m.amount * (1 + (+m.vatPct || 0) / 100); }, 0));
+    var overInv = unpaid.filter(function (m) { return m.dueAt && m.dueAt < t; }).length;
+    $("k-pay-s").textContent = unpaid.length + (unpaid.length === 1 ? " invoice" : " invoices") + " unpaid" + (overInv ? ", " + overInv + " overdue" : "");
+
+    var rows = OPEN.map(function (k) {
+      var a = S.deals.filter(function (d) { return d.stage === k; });
+      return { name: stageName(k), n: a.length, v: sum(a), won: false };
+    });
+    rows.push({ name: "Won", n: wonIn.length, v: sum(wonIn), won: true });
+    var max = Math.max.apply(null, rows.map(function (r) { return r.v; }).concat([1]));
+    $("stages").innerHTML = rows.map(function (r) {
+      return '<div class="stage' + (r.won ? " won" : "") + '"><div class="name">' + r.name + "<span>" + r.n + (r.n === 1 ? " deal" : " deals") + '</span></div><div class="track"><div class="fill" style="width:' + (r.v / max * 100).toFixed(1) + '%"></div></div><div class="amt num">' + short(r.v) + "</div></div>";
+    }).join("");
+
+    var due = pend.filter(function (f) { return f.due <= addDays(t, 2); }).sort(function (a, b) { return a.due.localeCompare(b.due); }).slice(0, 6);
+    $("dash-fu-note").textContent = pend.length + " open";
+    $("dash-fus").innerHTML = due.length ? due.map(function (f) {
+      return '<div class="fu' + (f.due < t ? " over" : "") + '"><div><div class="what">' + esc(f.text) + '</div><div class="sub">' + (f.ctx ? esc(f.ctx) + " · " : "") + (CHAN[f.channel] || "Call") + '</div></div><div class="due num">' + (f.due < t ? "Overdue, " : "") + dlabel(f.due) + "</div></div>";
+    }).join("") : '<p class="empty">Nothing due in the next 2 days.</p>';
+
+    drawChart(months);
+    var sm = {};
+    S.deals.forEach(function (d) {
+      var k = (d.source || "").trim() || "Not set", key = k.toLowerCase();
+      if (!sm[key]) sm[key] = { name: k, n: 0, won: 0, lost: 0, rev: 0 };
+      var o = sm[key]; o.n++;
+      if (d.stage === "won") { o.won++; o.rev += +d.value || 0; } else if (d.stage === "lost") o.lost++;
+    });
+    var srows = Object.keys(sm).map(function (k) { return sm[k]; }).sort(function (a, b) { return b.rev - a.rev || b.n - a.n; });
+    $("sources").innerHTML = srows.length ? '<table class="srcs"><thead><tr><th>Source</th><th class="r">Deals</th><th class="r">Won</th><th class="r">Win rate</th><th class="r">Won revenue</th></tr></thead><tbody>' + srows.map(function (o) {
+      var cl = o.won + o.lost;
+      return "<tr><td>" + esc(o.name) + '</td><td class="r num">' + o.n + '</td><td class="r num">' + o.won + '</td><td class="r num">' + (cl ? Math.round(o.won / cl * 100) + "%" : "–") + '</td><td class="r num">' + (o.rev ? short(o.rev) : "–") + "</td></tr>";
+    }).join("") + "</tbody></table>" : '<p class="empty">Lead sources appear once you add deals.</p>';
+    $("acts").innerHTML = S.activity.length ? S.activity.slice(0, 8).map(function (a) { var d = new Date(a.at); return '<div class="act"><span class="when num">' + d.getDate() + " " + MON[d.getMonth()] + '</span><span class="t">' + esc(a.text) + "</span></div>"; }).join("") : '<p class="empty">Activity appears as you add clients, deals and quotes.</p>';
+  }
+  function niceMax(m) { if (m <= 0) return 1e6; var p = Math.pow(10, Math.floor(Math.log(m) / Math.LN10)), c = [1, 2, 4, 8, 10]; for (var i = 0; i < c.length; i++) if (c[i] * p >= m) return c[i] * p; return 10 * p; }
+  function drawChart(months) {
+    var vals = months.map(function (m) { return S.deals.filter(function (d) { return d.stage === "won" && d.wonAt && d.wonAt.slice(0, 7) === m.key; }).reduce(function (s, d) { return s + (+d.value || 0); }, 0); });
+    var W = 640, H = 260, L = 46, R = 8, T = 18, B = 28, ih = H - T - B, iw = W - L - R, maxV = Math.max.apply(null, vals), top = niceMax(maxV);
+    var y = function (v) { return T + ih - (v / top) * ih; }, out = "", i;
+    for (i = 0; i <= 4; i++) { var tv = top / 4 * i; out += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(tv) + '" y2="' + y(tv) + '"/><text x="' + (L - 6) + '" y="' + (y(tv) + 4) + '" text-anchor="end">' + short(tv) + "</text>"; }
+    var slot = iw / vals.length, bw = Math.min(34, slot * 0.62), lastWith = -1;
+    vals.forEach(function (v, i) { if (v > 0) lastWith = i; });
+    vals.forEach(function (v, i) {
+      var x = L + slot * i + (slot - bw) / 2;
+      if (v > 0) out += '<rect class="b' + (i === lastWith ? " last" : "") + '" x="' + x + '" y="' + y(v) + '" width="' + bw + '" height="' + (T + ih - y(v)) + '" rx="3"/><text class="v" x="' + (x + bw / 2) + '" y="' + (y(v) - 5) + '" text-anchor="middle">' + short(v) + "</text>";
+      out += '<text x="' + (x + bw / 2) + '" y="' + (H - 9) + '" text-anchor="middle">' + months[i].label + "</text>";
+    });
+    if (maxV === 0) out += '<text class="none" x="' + (L + iw / 2) + '" y="' + (T + ih / 2) + '" text-anchor="middle">Won deals will appear here</text>';
+    $("chart").innerHTML = out;
+  }
+
+  /* ---------- clients ---------- */
+  function renderClients() {
+    var q = ($("c-search").value || "").trim().toLowerCase();
+    var rows = S.clients.slice().sort(byName).filter(function (c) { return !q || (c.name + " " + (c.phone || "") + " " + (c.email || "")).toLowerCase().indexOf(q) >= 0; });
+    $("clients").innerHTML = rows.map(function (c) {
+      var np = S.properties.filter(function (p) { return curParties(p).some(function (x) { return x.clientId === c.id; }); }).length;
+      var nd = S.deals.filter(function (d) { return d.clientId === c.id; }).length;
+      return '<tr class="click' + (c.id === selClient ? " sel" : "") + '" data-act="selclient" data-id="' + esc(c.id) + '"><td><strong>' + esc(c.name) + '</strong><div class="sub">' + esc(KIND[c.kind] || "") + '</div></td><td>' + esc(c.phone || "") + "</td><td>" + esc(c.email || "") + '</td><td class="r num">' + np + '</td><td class="r num">' + nd + "</td></tr>";
+    }).join("");
+    $("clients-empty").innerHTML = S.clients.length ? (rows.length ? "" : '<p class="empty">No client matches that search.</p>') : '<p class="empty"><strong>No clients yet.</strong> Add the person or company who asks for the work. Add the property next, then link them.</p>';
+    var c = X.c[selClient];
+    $("c-detail").hidden = !c;
+    if (!c) return;
+    $("c-d-title").textContent = c.name;
+    $("c-d-meta").innerHTML = [esc(KIND[c.kind] || ""), esc(c.phone || ""), esc(c.email || ""), c.whatsappOk ? "WhatsApp OK" : "No WhatsApp consent recorded"].filter(Boolean).map(function (x) { return "<span>" + x + "</span>"; }).join("");
+    var props = S.properties.filter(function (p) { return (p.parties || []).some(function (x) { return x.clientId === c.id; }); });
+    $("c-d-props").innerHTML = props.length ? props.map(function (p) { var roles = (p.parties || []).filter(function (x) { return x.clientId === c.id; }).map(function (x) { return (REL[x.relation] || x.relation) + " " + dlabel(x.from) + (x.to ? " to " + dlabel(x.to) : " to now"); }).join(", "); return '<div class="act" style="grid-template-columns:1fr"><span class="t"><strong>' + esc(p.label) + '</strong> <span class="sub">' + esc(roles) + "</span></span></div>"; }).join("") : '<p class="empty">Not linked to a property yet.</p>';
+    var deals = S.deals.filter(function (d) { return d.clientId === c.id; });
+    $("c-d-deals").innerHTML = deals.length ? deals.map(function (d) { return '<div class="act" style="grid-template-columns:1fr"><span class="t"><strong>' + esc(d.title) + '</strong> <span class="pill">' + esc(stageName(d.stage)) + '</span> <span class="sub">' + money(d.value) + "</span></span></div>"; }).join("") : '<p class="empty">No deals yet.</p>';
+    $("c-d-time").innerHTML = timeline(function (a) { return a.clientId === c.id; });
+    var rm = armed === "rmclient"; $("c-d-rm").textContent = rm ? "Confirm remove" : "Remove client"; $("c-d-rm").className = "ghost" + (rm ? " armed" : ""); $("c-d-rm").disabled = !canWrite;
+  }
+  function timeline(fn) {
+    var a = S.activity.filter(fn).slice(0, 12);
+    return a.length ? a.map(function (x) { var d = new Date(x.at); return '<div class="act"><span class="when num">' + d.getDate() + " " + MON[d.getMonth()] + '</span><span class="t">' + esc(x.text) + "</span></div>"; }).join("") : '<p class="empty">Nothing logged yet.</p>';
+  }
+  function addClient(e) {
+    e.preventDefault();
+    run(async function () {
+      var name = $("c-name").value.trim(), phone = $("c-phone").value.trim(), email = $("c-email").value.trim().toLowerCase();
+      var dup = S.clients.filter(function (c) { return c.name.toLowerCase() === name.toLowerCase() || (phone && c.phone && c.phone.replace(/\s/g, "") === phone.replace(/\s/g, "")) || (email && c.email && c.email.toLowerCase() === email); })[0];
+      if (dup) throw ue("A client like this already exists: " + dup.name + ". Open it from the list instead.");
+      var id = await add("clients", { name: name, kind: $("c-kind").value, phone: phone, email: email, whatsappOk: $("c-wa").checked, createdAt: today() });
+      await log("Client added: " + name, { clientId: id });
+      $("client-form").reset(); selClient = id;
+    });
+  }
+
+  /* ---------- properties ---------- */
+  function renderProps() {
+    var q = ($("p-search").value || "").trim().toLowerCase();
+    var rows = S.properties.slice().sort(byName).filter(function (p) { return !q || (p.label + " " + (p.community || "") + " " + (p.building || "") + " " + (p.unit || "")).toLowerCase().indexOf(q) >= 0; });
+    $("props").innerHTML = rows.map(function (p) {
+      var o = ownerOf(p), nd = S.deals.filter(function (d) { return d.propertyId === p.id; }).length;
+      var where = [p.community, p.building, p.unit ? "Unit " + p.unit : ""].filter(Boolean).join(", ");
+      return '<tr class="click' + (p.id === selProp ? " sel" : "") + '" data-act="selprop" data-id="' + esc(p.id) + '"><td><strong>' + esc(p.label) + '</strong><div class="sub">' + esc(where) + "</div></td><td>" + esc(PTYPE[p.type] || "") + '</td><td class="num">' + (p.areaSqm ? esc(p.areaSqm) + " sqm" : "–") + "</td><td>" + esc(NOC[p.noc] || "") + "</td><td>" + (o ? esc(o.name) : '<span class="sub">None linked</span>') + '</td><td class="r num">' + nd + "</td></tr>";
+    }).join("");
+    $("props-empty").innerHTML = S.properties.length ? (rows.length ? "" : '<p class="empty">No property matches that search.</p>') : '<p class="empty"><strong>No properties yet.</strong> Add the villa, apartment or unit where work happens. Work history stays with it even when the owner or tenant changes.</p>';
+    var p = X.p[selProp];
+    $("p-detail").hidden = !p;
+    if (!p) return;
+    $("p-d-title").textContent = p.label;
+    $("p-d-meta").innerHTML = [PTYPE[p.type], [p.community, p.building, p.unit ? "Unit " + p.unit : ""].filter(Boolean).join(", "), p.areaSqm ? p.areaSqm + " sqm" : "", "NOC: " + (NOC[p.noc] || ""), p.access ? "Access: " + p.access : ""].filter(Boolean).map(function (x) { return "<span>" + esc(x) + "</span>"; }).join("");
+    var t = today();
+    $("p-d-parties").innerHTML = (p.parties || []).map(function (x, i) { return { x: x, i: i }; }).sort(function (a, b) { return String(b.x.from).localeCompare(String(a.x.from)); }).map(function (o) {
+      var c = X.c[o.x.clientId], cur = !o.x.to || o.x.to > t;
+      return "<tr" + (cur ? "" : ' class="closed"') + "><td>" + esc(c ? c.name : "Removed client") + "</td><td>" + esc(REL[o.x.relation] || o.x.relation) + '</td><td class="num">' + esc(o.x.from) + '</td><td class="num">' + esc(o.x.to || "now") + '</td><td class="r">' + (cur ? '<button class="ghost" type="button" data-act="endparty" data-pi="' + o.i + '"' + dis() + ">End today</button>" : "") + "</td></tr>";
+    }).join("") || '<tr><td colspan="5" class="sub">No one linked yet.</td></tr>';
+    var deals = S.deals.filter(function (d) { return d.propertyId === p.id; });
+    $("p-d-deals").innerHTML = deals.length ? deals.map(function (d) { var c = X.c[d.clientId]; return '<div class="act" style="grid-template-columns:1fr"><span class="t"><strong>' + esc(d.title) + '</strong> <span class="pill">' + esc(stageName(d.stage)) + '</span> <span class="sub">' + esc(c ? c.name : "") + " · " + money(d.value) + "</span></span></div>"; }).join("") : '<p class="empty">No deals yet.</p>';
+    $("p-d-time").innerHTML = timeline(function (a) { return a.propertyId === p.id; });
+    var rm = armed === "rmprop"; $("p-d-rm").textContent = rm ? "Confirm remove" : "Remove property"; $("p-d-rm").className = "ghost" + (rm ? " armed" : ""); $("p-d-rm").disabled = !canWrite;
+  }
+  function addProp(e) {
+    e.preventDefault();
+    run(async function () {
+      var label = $("p-label").value.trim(), comm = $("p-community").value.trim(), bld = $("p-building").value.trim(), unit = $("p-unit").value.trim();
+      var dup = S.properties.filter(function (p) { return unit && (p.unit || "").toLowerCase() === unit.toLowerCase() && (p.building || "").toLowerCase() === bld.toLowerCase() && (p.community || "").toLowerCase() === comm.toLowerCase(); })[0];
+      if (dup) throw ue("This unit already exists as " + dup.label + ". Open it from the list instead.");
+      var parties = [], owner = $("p-owner").value;
+      if (owner) parties.push({ clientId: owner, relation: "owner", from: today(), to: "" });
+      var id = await add("properties", { label: label, type: $("p-type").value, community: comm, building: bld, unit: unit, areaSqm: +$("p-area").value || 0, noc: $("p-noc").value, access: $("p-access").value.trim(), parties: parties, createdAt: today() });
+      await log("Property added: " + label, { propertyId: id, clientId: owner });
+      $("prop-form").reset(); selProp = id;
+    });
+  }
+  function addParty(e) {
+    e.preventDefault();
+    run(async function () {
+      var p = X.p[selProp]; if (!p) throw ue("Open a property first.");
+      var cid = $("pt-client").value, rel = $("pt-rel").value, from = $("pt-from").value;
+      if (!cid) throw ue("Choose a client to link.");
+      if (rel === "owner" && curParties(p).some(function (x) { return x.relation === "owner"; })) throw ue("This property already has a current owner. End that link first, then add the new owner.");
+      var parties = (p.parties || []).concat([{ clientId: cid, relation: rel, from: from, to: "" }]);
+      await upd("properties", p.id, { parties: parties });
+      await log((X.c[cid] ? X.c[cid].name : "Client") + " linked to " + p.label + " as " + (REL[rel] || rel).toLowerCase(), { propertyId: p.id, clientId: cid });
+    });
+  }
+  function endParty(i) {
+    run(async function () {
+      var p = X.p[selProp]; if (!p) return;
+      var parties = (p.parties || []).map(function (x, k) { return k === i ? { clientId: x.clientId, relation: x.relation, from: x.from, to: today() } : x; });
+      var x = (p.parties || [])[i];
+      await upd("properties", p.id, { parties: parties });
+      await log((x && X.c[x.clientId] ? X.c[x.clientId].name : "Client") + " is no longer " + ((x && REL[x.relation]) || "linked").toLowerCase() + " of " + p.label, { propertyId: p.id, clientId: x ? x.clientId : "" });
+    });
+  }
+
+  /* ---------- deals ---------- */
+  function renderDealForm() {
+    setOptions("d-prop", '<option value="">Choose a property</option>' + S.properties.slice().sort(byName).map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.label) + "</option>"; }).join(""));
+    var cl = '<option value="">Choose a client</option>' + S.clients.slice().sort(byName).map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + "</option>"; }).join("");
+    setOptions("d-client", cl);
+    setOptions("p-owner", '<option value="">No owner yet</option>' + S.clients.slice().sort(byName).map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + "</option>"; }).join(""));
+    setOptions("pt-client", S.clients.slice().sort(byName).map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + "</option>"; }).join(""));
+    $("deal-hint").textContent = (S.clients.length && S.properties.length) ? "" : "Add a client and a property first.";
+  }
+  function renderDeals() {
+    var open = S.deals.filter(isOpen).sort(function (a, b) { return (+b.value || 0) - (+a.value || 0); });
+    var closed = S.deals.filter(function (d) { return !isOpen(d); }).sort(function (a, b) { return String(b.wonAt || b.lostAt || "").localeCompare(String(a.wonAt || a.lostAt || "")); });
+    $("deals-note").textContent = open.length + " open, " + closed.length + " closed";
+    $("deals").innerHTML = open.concat(closed).map(function (d) {
+      var op = isOpen(d), id = esc(d.id), c = X.c[d.clientId], p = X.p[d.propertyId];
+      var opts = STAGES.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === d.stage ? " selected" : "") + ">" + s[1] + "</option>"; }).join("");
+      var rm = armed === "rmdeal" + d.id, qs = dealQuotes(d.id).sort(function (a, b) { return (b.revision || 1) - (a.revision || 1); }), lastQ = qs[0];
+      var lost = pendingLost === d.id ? '<div style="display:flex;gap:6px;margin-top:6px"><input id="lostreason" placeholder="Why was it lost?" maxlength="160" aria-label="Reason lost"><button class="ghost" type="button" data-act="confirmlost" data-id="' + id + '"' + dis() + '>Confirm lost</button><button class="ghost" type="button" data-act="cancellost">Cancel</button></div>' : "";
+      return '<tr class="' + (op ? "" : "closed") + '"><td><strong>' + esc(d.title) + '</strong><div class="sub">' + esc(c ? c.name : "") + " · " + esc(p ? p.label : "") + " · " + esc(d.service || "") + (d.source ? " · " + esc(d.source) : "") + "</div>" + (d.stage === "lost" && d.lostReason ? '<div class="sub">Lost: ' + esc(d.lostReason) + "</div>" : "") + (op && !hasOpenFu(d.id) ? '<span class="pill warn">No follow-up scheduled</span>' : "") + "</td>" +
+        '<td><select data-chg="stage" data-id="' + id + '" aria-label="Stage for ' + esc(d.title) + '"' + dis() + ">" + opts + "</select>" + lost + "</td>" +
+        '<td class="num">' + (d.expectedClose ? dlabel(d.expectedClose) : "–") + '</td><td class="r num"><strong>' + short(d.value) + '</strong></td><td class="r"><div class="acts-cell">' +
+        (lastQ ? '<button class="ghost" type="button" data-act="openquote" data-id="' + esc(lastQ.id) + '">' + esc(lastQ.no) + " r" + (lastQ.revision || 1) + "</button>" : (op ? '<button class="ghost" type="button" data-act="newquote" data-id="' + id + '"' + dis() + ">+ Quote</button>" : "")) +
+        '<button class="ghost' + (rm ? " armed" : "") + '" type="button" data-act="rmdeal" data-id="' + id + '"' + dis() + ">" + (rm ? "Confirm remove" : "Remove") + "</button></div></td></tr>";
+    }).join("");
+    $("deals-empty").innerHTML = S.deals.length ? "" : '<p class="empty"><strong>No deals yet.</strong> Add a client and a property, then create the first deal above.</p>';
+  }
+  function addDeal(e) {
+    e.preventDefault();
+    run(async function () {
+      var title = $("d-title").value.trim(), pid = $("d-prop").value, cid = $("d-client").value;
+      if (!pid || !cid) throw ue("Choose a property and a client first. Add them on the Clients and Properties tabs.");
+      var stage = $("d-stage").value, t = today();
+      var id = await add("deals", { title: title, clientId: cid, propertyId: pid, service: $("d-service").value, stage: stage, value: Math.max(0, +$("d-value").value || 0), expectedClose: $("d-close").value || "", source: $("d-source").value.trim(), createdAt: t, wonAt: "", lostAt: "", lostReason: "" });
+      await log("New deal added: " + title, { clientId: cid, propertyId: pid, dealId: id });
+      if ($("d-fu").checked) await addFu({ text: "Follow up with " + (X.c[cid] ? X.c[cid].name : "client"), dealId: id, ctx: title, channel: "call", due: addDays(t, 2) });
+      $("deal-form").reset(); $("d-fu").checked = true;
+    });
+  }
+  function changeStage(id, stage) {
+    var d = X.d[id]; if (!d || d.stage === stage) return;
+    if (stage === "lost") { pendingLost = id; renderDeals(); return; }
+    run(async function () {
+      pendingLost = "";
+      if (stage === "won") {
+        var acc = dealQuotes(id).filter(function (q) { return q.status === "accepted"; })[0];
+        if (!acc) { renderDeals(); throw ue("Send a quote and record the client's acceptance first. Accepting a quote marks the deal won."); }
+        await winDeal(d, acc, [30, 60, 10]);
+        return;
+      }
+      var t = today();
+      await upd("deals", id, { stage: stage, wonAt: "", lostAt: "", lostReason: "" });
+      await log(d.title + " moved to " + stageName(stage).toLowerCase(), { clientId: d.clientId, propertyId: d.propertyId, dealId: id });
+      if (stage === "quote_sent" && !hasOpenFu(id)) await addFu({ text: "Follow up on quotation", dealId: id, ctx: d.title, channel: "call", due: addDays(t, 3) });
+    });
+  }
+  function confirmLost(id) {
+    run(async function () {
+      var d = X.d[id], reason = ($("lostreason") ? $("lostreason").value : "").trim();
+      if (!reason) throw ue("Enter a reason before marking the deal lost.");
+      await upd("deals", id, { stage: "lost", lostAt: today(), lostReason: reason, wonAt: "" });
+      await log(d.title + " marked lost: " + reason, { clientId: d.clientId, propertyId: d.propertyId, dealId: id });
+      pendingLost = "";
+    });
+  }
+  async function winDeal(d, q, pcts) {
+    var t = today(), tot = qtot(q);
+    await upd("deals", d.id, { stage: "won", wonAt: t, lostAt: "", lostReason: "", value: r2(tot.net) });
+    if (!S.milestones.some(function (m) { return m.dealId === d.id; })) {
+      var defs = [["Deposit", "deposit"], ["Progress payment", "progress"], ["Retention release", "retention"]];
+      for (var i = 0; i < 3; i++) await add("milestones", { dealId: d.id, quoteId: q.id, order: i, label: defs[i][0], kind: defs[i][1], pct: pcts[i], amount: r2(tot.net * pcts[i] / 100), vatPct: +q.vat || 0, status: "pending", qbInvoice: "", invoicedAt: "", paidAt: "" });
+    }
+    await log(d.title + " won. Quote " + q.no + " revision " + (q.revision || 1) + " accepted, " + money(tot.net) + " before VAT", { clientId: d.clientId, propertyId: d.propertyId, dealId: d.id });
+  }
+  function rmDeal(id) {
+    if (armed !== "rmdeal" + id) { armed = "rmdeal" + id; renderDeals(); setTimeout(disarm, 3500); return; }
+    armed = null;
+    run(async function () {
+      var d = X.d[id]; if (!d) return;
+      if (S.milestones.some(function (m) { return m.dealId === id; })) throw ue("This deal has billing milestones, so it cannot be removed.");
+      var k;
+      for (k = 0; k < S.followups.length; k++) if (S.followups[k].dealId === id) await del("followups", S.followups[k].id);
+      var qs = dealQuotes(id);
+      for (k = 0; k < qs.length; k++) { await del("quotes", qs[k].id); if (isAdmin) await del("quote_costs", qs[k].id); }
+      await del("deals", id);
+      await log("Deal removed: " + d.title, { clientId: d.clientId, propertyId: d.propertyId });
+    });
+  }
+  function disarm() { if (armed) { armed = null; renderAll(); } }
+
+  /* ---------- follow-ups ---------- */
+  function addFu(o) { return add("followups", { text: o.text, dealId: o.dealId || "", ctx: o.ctx || "", channel: o.channel || "call", due: o.due, done: false, doneAt: "", msId: o.msId || "", createdAt: today() }); }
+  function renderFuForm() {
+    var open = S.deals.filter(isOpen).sort(byName);
+    setOptions("fu-deal", '<option value="">No deal linked</option>' + open.map(function (d) { return '<option value="' + esc(d.id) + '">' + esc(d.title) + "</option>"; }).join(""));
+  }
+  function fuHtml(f, cls) {
+    var rm = armed === "rmfu" + f.id, id = esc(f.id);
+    return '<div class="fu ' + cls + '"><div><div class="what">' + esc(f.text) + '</div><div class="sub">' + (f.ctx ? esc(f.ctx) + " · " : "") + (CHAN[f.channel] || "Call") + '</div></div><div class="due num">' + (f.done ? "Done " + dlabel(f.doneAt) : (f.due < today() ? "Overdue, " : "") + dlabel(f.due)) + "</div>" +
+      (f.done ? "" : '<div class="btns"><button class="ghost" type="button" data-act="fudone" data-id="' + id + '"' + dis() + '>Done</button><button class="ghost" type="button" data-act="furepeat" data-id="' + id + '"' + dis() + '>Done, again in 3 days</button><button class="ghost" type="button" data-act="fusnooze" data-id="' + id + '"' + dis() + '>Snooze 2 days</button><button class="ghost' + (rm ? " armed" : "") + '" type="button" data-act="rmfu" data-id="' + id + '"' + dis() + ">" + (rm ? "Confirm remove" : "Remove") + "</button></div>") + "</div>";
+  }
+  function renderFus() {
+    var t = today(), pend = S.followups.filter(function (f) { return !f.done; }), byDue = function (a, b) { return a.due.localeCompare(b.due); };
+    var over = pend.filter(function (f) { return f.due < t; }).sort(byDue), tod = pend.filter(function (f) { return f.due === t; }), up = pend.filter(function (f) { return f.due > t; }).sort(byDue);
+    var done = S.followups.filter(function (f) { return f.done; }).sort(function (a, b) { return String(b.doneAt).localeCompare(String(a.doneAt)); }).slice(0, 4);
+    $("fu-note").textContent = pend.length + " open";
+    var h = "";
+    function grp(title, arr, cls, hc) { if (arr.length) h += '<div class="grp"><h3 class="' + (hc || "") + '">' + title + " (" + arr.length + ")</h3>" + arr.map(function (f) { return fuHtml(f, cls); }).join("") + "</div>"; }
+    grp("Overdue", over, "over", "over"); grp("Today", tod, ""); grp("Upcoming", up, ""); grp("Recently done", done, "donef");
+    if (!S.followups.length) h = '<p class="empty"><strong>No follow-ups yet.</strong> Add one above, or tick &ldquo;Schedule a follow-up&rdquo; when you add a deal. Sending a quote also schedules one in 3 days.</p>';
+    $("fus").innerHTML = h;
+    renderDormant();
+  }
+  var DORMANT_DAYS = 30;
+  function lastTouch(c) {
+    var best = "";
+    function see(v) { v = String(v || "").slice(0, 10); if (v > best) best = v; }
+    S.activity.forEach(function (a) { if (a.clientId === c.id) see(a.at); });
+    S.deals.forEach(function (d) { if (d.clientId === c.id) { see(d.wonAt); see(d.lostAt); } });
+    S.followups.forEach(function (f) { var d = X.d[f.dealId]; if (d && d.clientId === c.id) see(f.doneAt); });
+    S.milestones.forEach(function (m) { var d = X.d[m.dealId]; if (d && d.clientId === c.id) { see(m.invoicedAt); see(m.paidAt); } });
+    S.quotes.forEach(function (q) { var d = X.d[q.dealId]; if (d && d.clientId === c.id) see(q.sentAt); });
+    see(c.createdAt);
+    return best;
+  }
+  function renderDormant() {
+    var t = today(), rows = [];
+    S.clients.forEach(function (c) {
+      var mine = S.deals.filter(function (d) { return d.clientId === c.id; });
+      var wons = mine.filter(function (d) { return d.stage === "won"; });
+      if (!wons.length || mine.some(isOpen) || mine.some(function (d) { return hasOpenFu(d.id); })) return;
+      var last = lastTouch(c); if (!last) return;
+      var days = daysBetween(last, t); if (days < DORMANT_DAYS) return;
+      wons.sort(function (a, b) { return String(b.wonAt).localeCompare(String(a.wonAt)); });
+      rows.push({ c: c, d: wons[0], days: days });
+    });
+    rows.sort(function (a, b) { return b.days - a.days; });
+    $("dormant-note").textContent = rows.length + (rows.length === 1 ? " client" : " clients");
+    $("dormant").innerHTML = rows.length ? rows.slice(0, 15).map(function (r) {
+      return '<div class="fu"><div><div class="what">' + esc(r.c.name) + '</div><div class="sub">Last project: ' + esc(r.d.title) + (r.d.wonAt ? " (won " + dlabel(r.d.wonAt) + ")" : "") + '</div></div><div class="due num">' + r.days + ' days since contact</div><div class="btns"><button class="ghost" type="button" data-act="dormantfu" data-id="' + esc(r.c.id) + '"' + dis() + ">Add follow-up</button></div></div>";
+    }).join("") : '<p class="empty">No one is overdue for a check-in. Clients with a won project appear here after 30 quiet days.</p>';
+  }
+  function dormantFu(cid) {
+    run(async function () {
+      var c = X.c[cid]; if (!c) return;
+      var wons = S.deals.filter(function (d) { return d.clientId === cid && d.stage === "won"; }).sort(function (a, b) { return String(b.wonAt).localeCompare(String(a.wonAt)); });
+      var d = wons[0]; if (!d) return;
+      await addFu({ text: "Check in with " + c.name + ": new work, snagging or maintenance?", dealId: d.id, ctx: d.title, channel: c.whatsappOk ? "whatsapp" : "call", due: addDays(today(), 1) });
+      await log("Reconnect follow-up scheduled for " + c.name, { clientId: cid, propertyId: d.propertyId, dealId: d.id });
+    });
+  }
+  function fuAction(act, id) {
+    var f = null; S.followups.forEach(function (x) { if (x.id === id) f = x; });
+    if (!f) return;
+    if (act === "rmfu") { if (armed !== "rmfu" + id) { armed = "rmfu" + id; renderFus(); setTimeout(disarm, 3500); return; } armed = null; return run(function () { return del("followups", id); }); }
+    if (act === "fusnooze") return run(function () { return upd("followups", id, { due: addDays(today(), 2) }); });
+    run(async function () {
+      await upd("followups", id, { done: true, doneAt: today() });
+      var d = X.d[f.dealId];
+      await log("Follow-up done: " + f.text, { dealId: f.dealId, clientId: d ? d.clientId : "", propertyId: d ? d.propertyId : "" });
+      if (act === "furepeat") await addFu({ text: f.text, dealId: f.dealId, ctx: f.ctx, channel: f.channel, due: addDays(today(), 3) });
+    });
+  }
+  function onFuSubmit(e) {
+    e.preventDefault();
+    run(async function () {
+      var did = $("fu-deal").value, d = did ? X.d[did] : null;
+      await addFu({ text: $("fu-text").value.trim(), dealId: did, ctx: d ? d.title : "", channel: $("fu-channel").value, due: $("fu-due").value });
+      $("fu-text").value = ""; $("fu-deal").value = ""; $("fu-due").value = addDays(today(), 1);
+    });
+  }
+
+  /* ---------- quotes ---------- */
+  function nextQuoteNo() { var y = new Date().getFullYear(), max = 0; S.quotes.forEach(function (q) { var m = /^Q-(\d{4})-(\d+)$/.exec(q.no || ""); if (m && +m[1] === y) max = Math.max(max, +m[2]); }); return "Q-" + y + "-" + String(max + 1).padStart(4, "0"); }
+  function newQuote(did) {
+    run(async function () {
+      var d = X.d[did]; if (!d) return;
+      var id = await add("quotes", { dealId: did, no: nextQuoteNo(), revision: 1, status: "draft", vat: 5, discount: 0, validUntil: "", terms: DEFAULT_TERMS, items: [], createdAt: today(), sentAt: "", acceptedAt: "", acceptedBy: "" });
+      await log("Quote started for " + d.title, { clientId: d.clientId, propertyId: d.propertyId, dealId: did });
+      selQuote = id; qFormFor = ""; renderAll(); go("quotes");
+    });
+  }
+  function renderQuotes() {
+    var rows = S.quotes.slice().sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)) || (b.revision || 1) - (a.revision || 1); });
+    $("quotes").innerHTML = rows.map(function (q) {
+      var d = X.d[q.dealId], c = d ? X.c[d.clientId] : null, st = q.status;
+      return '<tr class="click' + (q.id === selQuote ? " sel" : "") + (st === "superseded" ? " closed" : "") + '" data-act="selquote" data-id="' + esc(q.id) + '"><td><strong>' + esc(q.no) + " r" + (q.revision || 1) + "</strong></td><td>" + esc(d ? d.title : "") + "</td><td>" + esc(c ? c.name : "") + '</td><td><span class="pill' + (st === "accepted" ? " good" : "") + '">' + esc(st) + '</span></td><td class="r num">' + money(qtot(q).net) + "</td></tr>";
+    }).join("");
+    $("quotes-empty").innerHTML = S.quotes.length ? "" : '<p class="empty"><strong>No quotes yet.</strong> Open the Pipeline tab and use + Quote on a deal.</p>';
+    renderQuotePanel();
+  }
+  function renderQuotePanel() {
+    var q = X.q[selQuote];
+    $("q-panel").hidden = !q;
+    if (!q) return;
+    var d = X.d[q.dealId], c = d ? X.c[d.clientId] : null, p = d ? X.p[d.propertyId] : null, st = q.status, draft = st === "draft";
+    $("q-title").textContent = q.no + " revision " + (q.revision || 1);
+    $("q-meta").innerHTML = ['<span class="pill' + (st === "accepted" ? " good" : "") + '">' + esc(st) + "</span>", esc(d ? d.title : ""), esc(c ? c.name : ""), esc(p ? p.label : ""), q.sentAt ? "Sent " + esc(q.sentAt) : "", q.acceptedAt ? "Accepted " + esc(q.acceptedAt) + " by " + esc(q.acceptedBy) : ""].filter(Boolean).map(function (x) { return "<span>" + x + "</span>"; }).join("");
+    var lock = $("q-lock");
+    lock.hidden = draft;
+    lock.textContent = st === "sent" ? "This quote has been sent, so its lines are locked. Create a revision to change it." : st === "accepted" ? "This quote was accepted. Changes to scope after acceptance are handled as variations, which this page does not cover yet." : st === "superseded" ? "A newer revision replaced this quote." : "This quote is closed.";
+    var latest = dealQuotes(q.dealId).every(function (x) { return (x.revision || 1) <= (q.revision || 1); });
+    var acts = "";
+    if (draft) acts += '<button class="btn" type="button" data-act="sendquote" data-id="' + esc(q.id) + '"' + dis() + ">Mark as sent</button>";
+    if (st === "sent" && latest) acts += '<button class="ghost" type="button" data-act="revise" data-id="' + esc(q.id) + '"' + dis() + '>Create revision</button><button class="ghost" type="button" data-act="rejectquote" data-id="' + esc(q.id) + '"' + dis() + ">Client declined</button>";
+    if (st === "rejected" && latest) acts += '<button class="ghost" type="button" data-act="revise" data-id="' + esc(q.id) + '"' + dis() + ">Create revision</button>";
+    acts += '<button class="ghost" type="button" data-act="copyquote" data-id="' + esc(q.id) + '">Copy quote text</button>';
+    $("q-actions").innerHTML = acts;
+
+    var items = q.items || [], sections = [], map = {};
+    items.forEach(function (i) { var s = i.section || "General"; if (!map[s]) { map[s] = []; sections.push(s); } map[s].push(i); });
+    var cc = COSTS[q.id] || {}, showCost = isAdmin;
+    var h = items.length ? "" : '<p class="empty">No lines yet. Add the first BOQ line below.</p>';
+    sections.forEach(function (s, si) {
+      h += '<h3 style="margin-top:' + (si ? 16 : 0) + 'px">' + (si + 1) + ". " + esc(s) + '</h3><div class="tbl"><table><thead><tr><th style="width:44px">#</th><th>Description</th><th>Unit</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th>' + (showCost ? '<th class="r">Cost / unit</th>' : "") + '<th class="r"></th></tr></thead><tbody>';
+      map[s].forEach(function (i, n) {
+        h += "<tr><td>" + (si + 1) + "." + (n + 1) + "</td><td>" + esc(i.desc) + "</td><td>" + esc(i.unit) + '</td><td class="r num">' + esc(+i.qty) + '</td><td class="r num">' + money2(i.price) + '</td><td class="r num">' + money2((+i.qty || 0) * (+i.price || 0)) + "</td>" + (showCost ? '<td class="r num">' + (cc[i.id] != null ? money2(cc[i.id]) : "–") + "</td>" : "") + '<td class="r">' + (draft ? '<button class="ghost" type="button" data-act="rmitem" data-id="' + esc(q.id) + '" data-item="' + esc(i.id) + '"' + dis() + ">Remove</button>" : "") + "</td></tr>";
+      });
+      h += "</tbody></table></div>";
+    });
+    $("q-items").innerHTML = h;
+    var t = qtot(q);
+    $("q-totals").innerHTML = '<table><tbody><tr><td>Subtotal</td><td class="r num">' + money2(t.sub) + "</td></tr>" + (+q.discount > 0 ? "<tr><td>Discount (" + (+q.discount) + '%)</td><td class="r num">-' + money2(t.disc) + "</td></tr>" : "") + '<tr><td>Net</td><td class="r num">' + money2(t.net) + "</td></tr><tr><td>VAT (" + (+q.vat) + '%)</td><td class="r num">' + money2(t.vat) + '</td></tr><tr><td>Total</td><td class="r num">' + money2(t.total) + "</td></tr></tbody></table>";
+    $("q-cost").innerHTML = isAdmin ? '<p class="costnote">Internal only: cost ' + (t.cost === null ? "not entered" : money2(t.cost) + ", margin " + (t.margin === null ? "–" : t.margin.toFixed(1) + "%")) + ". Costs are stored where only editors can read them and never appear in the copied quote text.</p>" : '<p class="costnote">Costs and margin are visible to editors only.</p>';
+
+    $("q-edit").hidden = !draft;
+    $("i-cost-wrap").hidden = !isAdmin;
+    $("sections-list").innerHTML = sections.map(function (s) { return '<option value="' + esc(s) + '"></option>'; }).join("");
+    $("q-send").hidden = st !== "sent" || !latest;
+    if (qFormFor !== q.id + ":" + (q.revision || 1)) {
+      $("qs-disc").value = q.discount || 0; $("qs-vat").value = q.vat == null ? 5 : q.vat; $("qs-valid").value = q.validUntil || ""; $("qs-terms").value = q.terms || ""; $("q-accby").value = "";
+      qFormFor = q.id + ":" + (q.revision || 1);
+    }
+  }
+  function quoteText(q) {
+    var d = X.d[q.dealId], c = d ? X.c[d.clientId] : null, p = d ? X.p[d.propertyId] : null, t = qtot(q), lines = [];
+    lines.push("Quotation " + q.no + " (revision " + (q.revision || 1) + ")");
+    lines.push("Proactive Renovations & Fitouts");
+    if (c) lines.push("Client: " + c.name);
+    if (d) lines.push("Project: " + d.title);
+    if (p) lines.push("Property: " + p.label);
+    lines.push("");
+    var secs = [], map = {};
+    (q.items || []).forEach(function (i) { var s = i.section || "General"; if (!map[s]) { map[s] = []; secs.push(s); } map[s].push(i); });
+    secs.forEach(function (s, si) { lines.push((si + 1) + ". " + s); map[s].forEach(function (i, n) { lines.push("  " + (si + 1) + "." + (n + 1) + " " + i.desc + ": " + (+i.qty) + " " + i.unit + " x " + money2(i.price) + " = " + money2((+i.qty || 0) * (+i.price || 0))); }); });
+    lines.push("");
+    lines.push("Subtotal: " + money2(t.sub));
+    if (+q.discount > 0) lines.push("Discount (" + (+q.discount) + "%): -" + money2(t.disc));
+    lines.push("Net: " + money2(t.net)); lines.push("VAT (" + (+q.vat) + "%): " + money2(t.vat)); lines.push("Total: " + money2(t.total));
+    if (q.validUntil) lines.push("Valid until: " + q.validUntil);
+    if (q.terms) { lines.push(""); lines.push("Terms"); lines.push(q.terms); }
+    return lines.join("\n");
+  }
+  async function copyText(text) {
+    var box = $("copybox"), ta = $("copytext");
+    try { await navigator.clipboard.writeText(text); box.hidden = true; setStatus("Copied to the clipboard.", false); }
+    catch (e) { ta.value = text; box.hidden = false; ta.focus(); ta.select(); setStatus("Copy was blocked here. The text is selected below: press Ctrl+C or Cmd+C.", false); }
+  }
+  function addItem(e) {
+    e.preventDefault();
+    run(async function () {
+      var q = X.q[selQuote]; if (!q || q.status !== "draft") throw ue("Only a draft quote can be edited.");
+      var id = "i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), cost = $("i-cost").value;
+      var items = (q.items || []).concat([{ id: id, section: $("i-section").value.trim() || "General", desc: $("i-desc").value.trim(), unit: $("i-unit").value, qty: +$("i-qty").value || 0, price: +$("i-price").value || 0 }]);
+      await upd("quotes", q.id, { items: items });
+      if (isAdmin && cost !== "") { var cur = Object.assign({}, COSTS[q.id] || {}); cur[id] = +cost; await db.doc("quote_costs/" + q.id).set({ costs: cur }); }
+      $("i-desc").value = ""; $("i-price").value = ""; $("i-cost").value = ""; $("i-qty").value = 1;
+    });
+  }
+  function rmItem(qid, iid) {
+    run(async function () {
+      var q = X.q[qid]; if (!q || q.status !== "draft") return;
+      await upd("quotes", qid, { items: (q.items || []).filter(function (i) { return i.id !== iid; }) });
+      if (isAdmin && COSTS[qid]) { var cur = Object.assign({}, COSTS[qid]); delete cur[iid]; await db.doc("quote_costs/" + qid).set({ costs: cur }); }
+    });
+  }
+  function saveSettings(e) {
+    e.preventDefault();
+    run(async function () {
+      var q = X.q[selQuote]; if (!q || q.status !== "draft") throw ue("Only a draft quote can be edited.");
+      var disc = +$("qs-disc").value || 0, vat = +$("qs-vat").value || 0;
+      if (disc < 0 || disc > 100 || vat < 0 || vat > 100) throw ue("Discount and VAT must be between 0 and 100.");
+      await upd("quotes", q.id, { discount: disc, vat: vat, validUntil: $("qs-valid").value || "", terms: $("qs-terms").value });
+    });
+  }
+  function sendQuote(id) {
+    run(async function () {
+      var q = X.q[id], d = q ? X.d[q.dealId] : null; if (!q || !d) return;
+      if (!(q.items || []).length) throw ue("Add at least one line before sending.");
+      var t = today();
+      await upd("quotes", id, { status: "sent", sentAt: t });
+      if (d.stage === "new_inquiry" || d.stage === "survey_scheduled") await upd("deals", d.id, { stage: "quote_sent" });
+      if (!hasOpenFu(d.id)) await addFu({ text: "Follow up on " + q.no, dealId: d.id, ctx: d.title, channel: "call", due: addDays(t, 3) });
+      await log("Quote " + q.no + " revision " + (q.revision || 1) + " sent, " + money(qtot(q).net) + " before VAT", { clientId: d.clientId, propertyId: d.propertyId, dealId: d.id });
+    });
+  }
+  function reviseQuote(id) {
+    run(async function () {
+      var q = X.q[id], d = q ? X.d[q.dealId] : null; if (!q || !d) return;
+      var rev = Math.max.apply(null, dealQuotes(q.dealId).map(function (x) { return x.revision || 1; })) + 1, map = {};
+      var items = (q.items || []).map(function (i) { var nid = "i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); map[i.id] = nid; return Object.assign({}, i, { id: nid }); });
+      var nid = await add("quotes", { dealId: q.dealId, no: q.no, revision: rev, status: "draft", vat: q.vat, discount: q.discount, validUntil: q.validUntil || "", terms: q.terms || "", items: items, createdAt: today(), sentAt: "", acceptedAt: "", acceptedBy: "" });
+      if (isAdmin && COSTS[q.id]) { var cc = {}; Object.keys(map).forEach(function (k) { if (COSTS[q.id][k] != null) cc[map[k]] = COSTS[q.id][k]; }); await db.doc("quote_costs/" + nid).set({ costs: cc }); }
+      await upd("quotes", q.id, { status: "superseded" });
+      await log("Quote " + q.no + " revised to revision " + rev, { clientId: d.clientId, propertyId: d.propertyId, dealId: d.id });
+      selQuote = nid; qFormFor = ""; renderAll();
+    });
+  }
+  function rejectQuote(id) {
+    run(async function () {
+      var q = X.q[id], d = q ? X.d[q.dealId] : null; if (!q) return;
+      await upd("quotes", id, { status: "rejected" });
+      if (d) await log("Client declined quote " + q.no + " revision " + (q.revision || 1), { clientId: d.clientId, propertyId: d.propertyId, dealId: d.id });
+    });
+  }
+  function acceptQuote(e) {
+    e.preventDefault();
+    run(async function () {
+      var q = X.q[selQuote], d = q ? X.d[q.dealId] : null; if (!q || !d) return;
+      var name = $("q-accby").value.trim(), pcts = [+$("q-m1").value || 0, +$("q-m2").value || 0, +$("q-m3").value || 0];
+      if (q.status !== "sent") throw ue("Only a sent quote can be accepted.");
+      if (!name) throw ue("Enter the name of the person who accepted for the client.");
+      if (Math.round((pcts[0] + pcts[1] + pcts[2]) * 100) !== 10000) throw ue("The three payment percentages must add up to 100.");
+      if (dealQuotes(q.dealId).some(function (x) { return x.status === "accepted"; })) throw ue("This deal already has an accepted quote.");
+      await upd("quotes", q.id, { status: "accepted", acceptedAt: today(), acceptedBy: name });
+      await winDeal(d, Object.assign({}, q, { status: "accepted" }), pcts);
+      go("billing");
+    });
+  }
+
+  /* ---------- billing ---------- */
+  function renderBilling() {
+    var ms = S.milestones, vatOf = function (m) { return m.amount * (1 + (+m.vatPct || 0) / 100); };
+    var won = S.deals.filter(function (d) { return d.stage === "won"; });
+    function setV(id, v) { var p = parts(v); $(id).innerHTML = esc(p[0]) + (p[1] ? "<small>" + p[1] + "</small>" : ""); }
+    setV("b-total", ms.reduce(function (s, m) { return s + m.amount; }, 0)); $("b-total-s").textContent = won.length + (won.length === 1 ? " project" : " projects") + ", before VAT";
+    setV("b-todo", ms.filter(function (m) { return m.status === "pending"; }).reduce(function (s, m) { return s + vatOf(m); }, 0));
+    setV("b-unpaid", ms.filter(function (m) { return m.status === "invoiced"; }).reduce(function (s, m) { return s + vatOf(m); }, 0));
+    setV("b-paid", ms.filter(function (m) { return m.status === "paid"; }).reduce(function (s, m) { return s + vatOf(m); }, 0));
+    var overB = ms.filter(function (m) { return m.status === "invoiced" && m.dueAt && m.dueAt < today(); }).length;
+    $("b-unpaid-s").textContent = "Including VAT" + (overB ? ", " + overB + " overdue" : "");
+    var byDeal = {}, order = [];
+    ms.slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); }).forEach(function (m) { if (!byDeal[m.dealId]) { byDeal[m.dealId] = []; order.push(m.dealId); } byDeal[m.dealId].push(m); });
+    var h = "";
+    order.forEach(function (did) {
+      var d = X.d[did], c = d ? X.c[d.clientId] : null;
+      h += '<tr class="group"><td colspan="6">' + esc(d ? d.title : "Removed deal") + (c ? " · " + esc(c.name) : "") + "</td></tr>";
+      byDeal[did].forEach(function (m) {
+        var id = esc(m.id), st = m.status, qb = m.qbInvoice || "";
+        var inv = st === "pending" ? '<input id="qb-' + id + '" placeholder="Invoice no. from QuickBooks" maxlength="40" aria-label="QuickBooks invoice number"' + dis() + '><label class="termsel" for="qd-' + id + '">Payment due in <select id="qd-' + id + '"' + dis() + '><option value="7" selected>7 days</option><option value="14">14 days</option><option value="30">30 days</option><option value="60">60 days</option></select></label>' : '<span class="num">' + esc(qb) + "</span>" + (m.dueAt ? '<div class="sub">Payment due ' + dlabel(m.dueAt) + "</div>" : "");
+        var od = st === "invoiced" && m.dueAt && m.dueAt < today() ? daysBetween(m.dueAt, today()) : 0;
+        var btns = "";
+        if (st === "pending") btns += '<button class="ghost" type="button" data-act="copyqb" data-id="' + id + '">Copy for QuickBooks</button><button class="ghost" type="button" data-act="markinv" data-id="' + id + '"' + dis() + ">Mark invoiced</button>";
+        if (st === "invoiced") btns += '<button class="ghost" type="button" data-act="markpaid" data-id="' + id + '"' + dis() + '>Mark paid</button><button class="ghost" type="button" data-act="reopenms" data-id="' + id + '"' + dis() + ">Undo</button>";
+        if (st === "paid") btns += '<button class="ghost" type="button" data-act="reopenms" data-id="' + id + '"' + dis() + ">Undo</button>";
+        h += "<tr><td>" + esc(m.label) + '<div class="sub">' + (+m.pct) + "% of contract</div></td><td class=\"r num\">" + money2(m.amount) + '</td><td class="r num">' + money2(vatOf(m)) + "</td><td>" + inv + '</td><td><span class="pill' + (st === "paid" ? " good" : st === "invoiced" ? " dark" : "") + '">' + (st === "pending" ? "To invoice" : st === "invoiced" ? "Invoiced " + dlabel(m.invoicedAt) : "Paid " + dlabel(m.paidAt)) + '</span>' + (od ? '<br><span class="pill warn">Overdue ' + od + (od === 1 ? " day" : " days") + "</span>" : "") + '</td><td class="r"><div class="acts-cell">' + btns + "</div></td></tr>";
+      });
+    });
+    var active = document.activeElement;
+    if (active && (active.tagName === "INPUT" || active.tagName === "SELECT") && $("ms").contains(active)) return;
+    $("ms").innerHTML = h;
+    $("ms-empty").innerHTML = ms.length ? "" : '<p class="empty"><strong>No billing milestones yet.</strong> Accepting a quote creates a deposit, a progress payment and a retention release for the project.</p>';
+  }
+  function msAction(act, id) {
+    var m = null; S.milestones.forEach(function (x) { if (x.id === id) m = x; });
+    if (!m) return;
+    var d = X.d[m.dealId];
+    if (act === "copyqb") {
+      var c = d ? X.c[d.clientId] : null, tot = m.amount * (1 + (+m.vatPct || 0) / 100);
+      return copyText(["Customer: " + (c ? c.name : ""), "Description: " + m.label + " (" + (+m.pct) + "%) for " + (d ? d.title : ""), "Amount before VAT: " + money2(m.amount), "VAT " + (+m.vatPct) + "%: " + money2(tot - m.amount), "Total: " + money2(tot)].join("\n"));
+    }
+    run(async function () {
+      var ctx = { dealId: m.dealId, clientId: d ? d.clientId : "", propertyId: d ? d.propertyId : "" };
+      if (act === "markinv") {
+        var no = ($("qb-" + id) ? $("qb-" + id).value : "").trim();
+        if (!no) throw ue("Enter the invoice number from QuickBooks first.");
+        if (S.milestones.some(function (x) { return x.id !== id && x.qbInvoice && x.qbInvoice.toLowerCase() === no.toLowerCase(); })) throw ue("That invoice number is already used on another milestone.");
+        var days = +($("qd-" + id) ? $("qd-" + id).value : 7) || 7, due = addDays(today(), days);
+        var fid = await addFu({ text: "Chase payment: " + m.label + ", invoice " + no, dealId: m.dealId, ctx: d ? d.title : "", channel: "call", due: due, msId: id });
+        await upd("milestones", id, { status: "invoiced", qbInvoice: no, invoicedAt: today(), dueAt: due, chaseFuId: fid });
+        await log(m.label + " invoiced in QuickBooks as " + no + " for " + (d ? d.title : ""), ctx);
+      } else if (act === "markpaid") {
+        await upd("milestones", id, { status: "paid", paidAt: today() });
+        S.followups.forEach(function (f) { if (f.id === m.chaseFuId && !f.done) upd("followups", f.id, { done: true, doneAt: today() }); });
+        await log(m.label + " paid, QuickBooks invoice " + m.qbInvoice + " for " + (d ? d.title : ""), ctx);
+      } else if (act === "reopenms") {
+        if (m.status === "paid") {
+          await upd("milestones", id, { status: "invoiced", paidAt: "" });
+          S.followups.forEach(function (f) { if (f.id === m.chaseFuId && f.done) upd("followups", f.id, { done: false, doneAt: "" }); });
+        } else {
+          await upd("milestones", id, { status: "pending", qbInvoice: "", invoicedAt: "", dueAt: "", chaseFuId: "" });
+          if (m.chaseFuId && S.followups.some(function (f) { return f.id === m.chaseFuId; })) await del("followups", m.chaseFuId);
+        }
+      }
+    });
+  }
+
+  /* ---------- sales: deals by employee ---------- */
+  var SSTAT = ["Lead", "Proposal Sent", "Negotiation", "Closed Won", "Closed Lost"];
+  var sTab = "deals", sEdit = "", sArm = "", sDetail = "", sDetailAll = false, sRename = "", sRemove = "", sMsg = "", sSort = { key: "date", dir: "desc" }, sDl = null, sTimer = null;
+  function sKey(n) { return String(n || "").trim().replace(/\s+/g, " ").toLowerCase(); }
+  function sName(n) { return String(n || "").trim().replace(/\s+/g, " "); }
+  function sPill(st) { return '<span class="pill' + (st === "Closed Won" ? " good" : st === "Closed Lost" ? " lost" : "") + '">' + esc(st) + "</span>"; }
+  function sDate(v) { if (!v) return ""; var p = String(v).split("-"); return p.length === 3 ? (+p[2]) + " " + MON[+p[1] - 1] + " " + p[0] : v; }
+  function sPct(r) { return r == null ? "–" : (Math.round(r * 10) / 10) + "%"; }
+  function sEmps() {
+    var m = {};
+    S.salesEmps.forEach(function (r) { var k = sKey(r.name); if (k && !m[k]) m[k] = sName(r.name); });
+    S.salesDeals.forEach(function (d) { var k = sKey(d.employee); if (k && !m[k]) m[k] = sName(d.employee); });
+    return Object.keys(m).map(function (k) { return { key: k, name: m[k] }; }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+  }
+  function sStats(key) {
+    var s2 = { assigned: 0, won: 0, lost: 0, open: 0, revenue: 0, rate: null };
+    S.salesDeals.forEach(function (d) {
+      if (sKey(d.employee) !== key) return;
+      s2.assigned++;
+      if (d.status === "Closed Won") { s2.won++; s2.revenue += +d.value || 0; } else if (d.status === "Closed Lost") s2.lost++; else s2.open++;
+    });
+    if (s2.won + s2.lost > 0) s2.rate = s2.won / (s2.won + s2.lost) * 100;
+    return s2;
+  }
+  function sFiltered() {
+    var q = ($("f-q").value || "").trim().toLowerCase(), st = $("f-status").value, em = $("f-emp").value;
+    var rows = S.salesDeals.filter(function (d) {
+      if (st && d.status !== st) return false;
+      if (em && sKey(d.employee) !== em) return false;
+      if (q && ((d.client || "") + " " + (d.name || "") + " " + (d.employee || "") + " " + (d.notes || "")).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    rows.sort(function (a, b) {
+      var r = sSort.key === "value" ? (+a.value || 0) - (+b.value || 0) : String(a.date || "").localeCompare(String(b.date || ""));
+      if (!r) r = String(a.createdAt || "").localeCompare(String(b.createdAt || ""));
+      return sSort.dir === "asc" ? r : -r;
+    });
+    return rows;
+  }
+  function kpiHtml(items) { return items.map(function (i) { return '<div class="kpi"><div class="lbl">' + esc(i[0]) + '</div><div class="val num">' + i[1] + '</div><div class="sub">' + esc(i[2] || "") + "</div></div>"; }).join(""); }
+  function sKpis() {
+    var open = 0, openV = 0, won = 0, wonV = 0, lost = 0;
+    S.salesDeals.forEach(function (d) { var v = +d.value || 0; if (d.status === "Closed Won") { won++; wonV += v; } else if (d.status === "Closed Lost") lost++; else { open++; openV += v; } });
+    function sv(v) { var p = parts(v); return esc(p[0]) + (p[1] ? "<small>" + p[1] + "</small>" : ""); }
+    $("s-kpis").innerHTML = kpiHtml([
+      ["Sales deals", String(S.salesDeals.length), won + " won, " + lost + " lost, " + open + " open"],
+      ["Open sales pipeline", sv(openV), open + (open === 1 ? " open deal" : " open deals") + ", AED"],
+      ["Revenue closed", sv(wonV), won + (won === 1 ? " deal won" : " deals won") + ", AED"],
+      ["Win rate", won + lost ? Math.round(won / (won + lost) * 100) + "<small>%</small>" : "–", won + lost ? "Won ÷ (won + lost)" : "Needs a won or lost deal"]
+    ]);
+  }
+  function sRenderDeals() {
+    var emps = sEmps();
+    setOptions("f-status", '<option value="">All statuses</option>' + SSTAT.map(function (x) { return "<option>" + esc(x) + "</option>"; }).join(""));
+    setOptions("f-emp", '<option value="">All employees</option>' + emps.map(function (e) { return '<option value="' + esc(e.key) + '">' + esc(e.name) + "</option>"; }).join(""));
+    setOptions("s-status", SSTAT.map(function (x) { return "<option>" + esc(x) + "</option>"; }).join(""));
+    $("s-emp-list").innerHTML = emps.map(function (e) { return '<option value="' + esc(e.name) + '"></option>'; }).join("");
+    $("s-emp-chips").innerHTML = emps.length ? '<span class="note">Quick select:</span>' + emps.map(function (e) { return '<button class="ghost" type="button" data-sact="chip" data-name="' + esc(e.name) + '">' + esc(e.name) + "</button>"; }).join("") : "";
+    $("s-th-date").textContent = "Closing date" + (sSort.key === "date" ? (sSort.dir === "asc" ? " ▲" : " ▼") : "");
+    $("s-th-value").textContent = "Value" + (sSort.key === "value" ? (sSort.dir === "asc" ? " ▲" : " ▼") : "");
+    var rows = sFiltered();
+    $("s-rows").innerHTML = rows.map(function (d) {
+      var id = esc(d.id), act = sArm === d.id
+        ? '<span class="sub">Delete this deal?</span><button class="ghost armed" type="button" data-sact="delyes" data-id="' + id + '"' + dis() + '>Delete</button><button class="ghost" type="button" data-sact="delno">Keep</button>'
+        : '<button class="ghost" type="button" data-sact="edit" data-id="' + id + '"' + dis() + '>Edit</button><button class="ghost" type="button" data-sact="del" data-id="' + id + '"' + dis() + ">Delete</button>";
+      var sel = '<select data-schg="status" data-id="' + id + '" aria-label="Status for ' + esc(d.client) + '"' + dis() + ">" + SSTAT.map(function (x) { return "<option" + (x === d.status ? " selected" : "") + ">" + esc(x) + "</option>"; }).join("") + "</select>";
+      return "<tr><td><strong>" + esc(d.client) + "</strong></td><td>" + esc(d.name) + (d.notes ? '<div class="sub">' + esc(d.notes) + "</div>" : "") + "</td><td>" + esc(sName(d.employee)) + "</td><td>" + sel + '</td><td class="num">' + esc(sDate(d.date)) + '</td><td class="r num">' + money(d.value) + '</td><td class="r"><div class="acts-cell">' + act + "</div></td></tr>";
+    }).join("");
+    $("s-rows-empty").innerHTML = !S.salesDeals.length ? '<p class="empty"><strong>No sales deals yet.</strong> Add the first one with the form above.</p>' : (!rows.length ? '<p class="empty"><strong>No deals match.</strong> Clear the search or filters to see everything.</p>' : "");
+    var tot = rows.reduce(function (a, d) { return a + (+d.value || 0); }, 0);
+    $("s-sum").textContent = S.salesDeals.length ? rows.length + " of " + S.salesDeals.length + " deals shown, total value " + money(tot) : "";
+  }
+  function sRenderEmps() {
+    var list = sEmps();
+    $("s-emp-msg").textContent = sMsg;
+    $("s-emp-rows").innerHTML = list.map(function (e) {
+      var st = sStats(e.key), k = esc(e.key), name = esc(e.name), act;
+      if (sRename === e.key) {
+        name = '<input data-rename="' + k + '" value="' + esc(e.name) + '" maxlength="80" aria-label="New name for ' + esc(e.name) + '">';
+        act = '<button class="ghost" type="button" data-sact="renamesave" data-k="' + k + '"' + dis() + '>Save name</button><button class="ghost" type="button" data-sact="ecancel">Cancel</button>';
+      } else if (sRemove === e.key) {
+        act = '<span class="sub">Remove ' + esc(e.name) + '?</span><button class="ghost armed" type="button" data-sact="removeyes" data-k="' + k + '"' + dis() + '>Remove</button><button class="ghost" type="button" data-sact="ecancel">Keep</button>';
+      } else {
+        act = '<button class="ghost" type="button" data-sact="eview" data-k="' + k + '">View deals</button>'
+          + '<button class="ghost" type="button" data-sact="eadd" data-k="' + k + '">Add deal</button>'
+          + '<button class="ghost" type="button" data-sact="eexport" data-k="' + k + '">Export CSV</button>'
+          + '<button class="ghost" type="button" data-sact="erename" data-k="' + k + '"' + dis() + ">Rename</button>"
+          + (st.assigned > 0 ? '<button class="ghost" type="button" disabled title="This employee has deals. Rename to merge them into another employee, or delete the deals first.">Remove</button>' : '<button class="ghost" type="button" data-sact="eremove" data-k="' + k + '"' + dis() + ">Remove</button>");
+      }
+      return "<tr><td>" + name + '</td><td class="r num">' + st.assigned + '</td><td class="r num">' + st.won + '</td><td class="r num">' + money(st.revenue) + '</td><td class="r"><div class="acts-cell">' + act + "</div></td></tr>";
+    }).join("");
+    $("s-emp-empty").innerHTML = list.length ? "" : '<p class="empty"><strong>No employees yet.</strong> Add your first employee with the form above.</p>';
+  }
+  function sRenderPerf() {
+    var list = sEmps();
+    $("s-perf-rows").innerHTML = list.map(function (e) {
+      var st = sStats(e.key);
+      return '<tr><td><button class="linkb" type="button" data-sact="pview" data-k="' + esc(e.key) + '">' + esc(e.name) + '</button></td><td class="r num">' + st.assigned + '</td><td class="r num">' + st.won + '</td><td class="r num">' + money(st.revenue) + '</td><td class="r num">' + sPct(st.rate) + "</td></tr>";
+    }).join("");
+    $("s-perf-empty").innerHTML = list.length ? "" : '<p class="empty"><strong>No employees yet.</strong> They appear here once you add deals or employees.</p>';
+    var emp = list.filter(function (e) { return e.key === sDetail; })[0];
+    if (sDetail && !emp) sDetail = "";
+    $("s-perf-list").hidden = !!emp; $("s-perf-detail").hidden = !emp;
+    if (!emp) return;
+    var st2 = sStats(sDetail);
+    $("s-det-name").textContent = emp.name;
+    $("s-det-stats").innerHTML = kpiHtml([["Deals assigned", String(st2.assigned), ""], ["Closed won", String(st2.won), ""], ["Closed lost", String(st2.lost), ""], ["Still open", String(st2.open), ""], ["Revenue closed", money(st2.revenue), ""], ["Win rate", sPct(st2.rate), ""]]);
+    $("s-seg-won").setAttribute("aria-pressed", String(!sDetailAll)); $("s-seg-all").setAttribute("aria-pressed", String(sDetailAll));
+    var rows = S.salesDeals.filter(function (d) { return sKey(d.employee) === sDetail && (sDetailAll || d.status === "Closed Won"); }).sort(function (a, b) { return String(b.date || "").localeCompare(String(a.date || "")); });
+    $("s-det-rows").innerHTML = rows.length ? rows.map(function (d) { return "<tr><td>" + esc(d.client) + "</td><td>" + esc(d.name) + '</td><td class="r num">' + money(d.value) + "</td><td>" + sPill(d.status) + '</td><td class="num">' + esc(sDate(d.date)) + "</td></tr>"; }).join("") : '<tr><td colspan="5"><p class="empty"><strong>' + (sDetailAll ? "No deals." : "No closed-won deals yet.") + "</strong>" + (sDetailAll ? "" : " Switch to All deals to see open and lost deals.") + "</p></td></tr>";
+    var tot = rows.reduce(function (a, d) { return a + (+d.value || 0); }, 0);
+    $("s-det-sum").textContent = rows.length ? rows.length + (sDetailAll ? " deals" : " closed-won deals") + ", total " + money(tot) : "";
+  }
+  function renderSales() {
+    ["deals", "employees", "performance"].forEach(function (k) { $("s-" + k).hidden = k !== sTab; });
+    var tb = document.querySelectorAll("#s-tabs button");
+    for (var i = 0; i < tb.length; i++) tb[i].setAttribute("aria-pressed", String(tb[i].getAttribute("data-stab") === sTab));
+    sKpis(); sRenderDeals(); sRenderEmps(); sRenderPerf();
+  }
+  function sResetForm() {
+    sEdit = ""; $("s-deal-form").reset(); $("s-status").value = SSTAT[0]; $("s-date").value = today();
+    $("s-form-title").textContent = "Add a sales deal"; $("s-save").textContent = "Add deal"; $("s-cancel").hidden = true; $("s-err").textContent = "";
+  }
+  function sSaveDeal(e) {
+    e.preventDefault();
+    var client = sName($("s-client").value), name = sName($("s-deal").value), emp = sName($("s-emp").value), vRaw = $("s-value").value, v = parseFloat(vRaw), date = $("s-date").value, status = $("s-status").value, notes = $("s-notes").value.trim();
+    var miss = [];
+    if (!client) miss.push("the client name"); if (!name) miss.push("the deal name");
+    if (vRaw === "" || isNaN(v) || v < 0) miss.push("a value of 0 or more");
+    if (!emp) miss.push("an employee"); if (!date) miss.push("the closing date");
+    if (miss.length) { $("s-err").textContent = "Enter " + miss.join(", ") + "."; return; }
+    $("s-err").textContent = "";
+    run(async function () {
+      var known = sEmps().filter(function (x) { return x.key === sKey(emp); })[0];
+      if (known) emp = known.name; else await add("sales_employees", { name: emp });
+      var data = { client: client, name: name, value: v, status: status, employee: emp, date: date, notes: notes };
+      if (sEdit) { await upd("sales_deals", sEdit, data); await log("Sales deal updated: " + name + " for " + client); }
+      else { data.createdAt = new Date().toISOString(); await add("sales_deals", data); await log("Sales deal added: " + name + " for " + client + ", " + money(v) + ", " + emp); }
+      sResetForm(); renderSales();
+    });
+  }
+  function sCell(v) {
+    var t = v == null ? "" : String(v);
+    if (/^[=+@\t\r]/.test(t) || (/^-/.test(t) && isNaN(Number(t)))) t = "'" + t;
+    return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  }
+  function sCsv(head, rows) { return "﻿" + [head].concat(rows).map(function (r) { return r.map(sCell).join(","); }).join("\r\n") + "\r\n"; }
+  var S_HEAD = ["Client", "Deal", "Value (AED)", "Status", "Closed By", "Closing Date", "Notes"];
+  function sDealRows(list) { return list.map(function (d) { return [d.client, d.name, +d.value || 0, d.status, sName(d.employee), d.date, d.notes || ""]; }); }
+  function sSaveCsv(filename, text) {
+    if (!sDl) { setStatus("Saving files is not available in this view. Open the page in a browser to export CSV.", true); return; }
+    sDl.save({ filename: filename, data: text }).then(function () { setStatus("Saved " + filename + ".", false); }).catch(function (err) {
+      var c = err && err.code;
+      setStatus(c === "declined" ? "Download cancelled." : c === "host_unavailable" ? "This app cannot save files. Open the page in a browser to export." : "Export failed: " + ((err && err.message) || "unavailable"), c !== "declined");
+    });
+  }
+  function sByDate(a, b) { return String(a.date || "").localeCompare(String(b.date || "")); }
+  function sEmpAction(a, k) {
+    var emp = sEmps().filter(function (x) { return x.key === k; })[0];
+    if (a === "eview") { sDetail = k; sDetailAll = false; sTab = "performance"; renderSales(); }
+    else if (a === "eadd" && emp) { sResetForm(); sTab = "deals"; renderSales(); $("s-emp").value = emp.name; $("s-deal-form").scrollIntoView({ block: "start" }); $("s-client").focus({ preventScroll: true }); }
+    else if (a === "eexport" && emp) {
+      var mine = S.salesDeals.filter(function (d) { return sKey(d.employee) === k; }).sort(sByDate);
+      if (!mine.length) { setStatus(emp.name + " has no deals to export.", false); return; }
+      sSaveCsv("deals-" + (emp.name.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "employee") + "-" + today() + ".csv", sCsv(S_HEAD, sDealRows(mine)));
+    }
+    else if (a === "erename") { sRemove = ""; sRename = k; renderSales(); var i = document.querySelector("#s-emp-rows input[data-rename]"); if (i) { i.focus(); i.select(); } }
+    else if (a === "eremove") { sRename = ""; sRemove = k; renderSales(); }
+    else if (a === "ecancel") { sRename = ""; sRemove = ""; renderSales(); }
+    else if (a === "renamesave" && emp) {
+      var inp = document.querySelector("#s-emp-rows input[data-rename]"), nn = sName(inp ? inp.value : "");
+      if (!nn) { sMsg = "Enter a name."; renderSales(); return; }
+      run(async function () {
+        var nk = sKey(nn), existing = sEmps().filter(function (x) { return x.key === nk && x.key !== k; })[0], target = existing ? existing.name : nn;
+        var mine = S.salesDeals.filter(function (d) { return sKey(d.employee) === k; });
+        var olds = S.salesEmps.filter(function (r) { return sKey(r.name) === k; });
+        for (var i2 = 0; i2 < mine.length; i2++) await upd("sales_deals", mine[i2].id, { employee: target });
+        var keep = S.salesEmps.some(function (r) { return sKey(r.name) === nk && olds.indexOf(r) < 0; });
+        for (var j = 0; j < olds.length; j++) await del("sales_employees", olds[j].id);
+        if (!keep) await add("sales_employees", { name: target });
+        if (sDetail === k) sDetail = nk;
+        sRename = ""; sMsg = existing ? emp.name + " was merged into " + target + "." : "Renamed to " + target + ".";
+        await log("Sales employee renamed: " + emp.name + " to " + target);
+        renderSales();
+      });
+    }
+    else if (a === "removeyes" && emp) {
+      run(async function () {
+        if (sStats(k).assigned > 0) throw ue("This employee has deals and cannot be removed.");
+        var olds = S.salesEmps.filter(function (r) { return sKey(r.name) === k; });
+        for (var j = 0; j < olds.length; j++) await del("sales_employees", olds[j].id);
+        sRemove = ""; sMsg = emp.name + " was removed."; await log("Sales employee removed: " + emp.name); renderSales();
+      });
+    }
+  }
+  $("s-tabs").addEventListener("click", function (e) { var b = e.target.closest("button[data-stab]"); if (!b) return; sTab = b.getAttribute("data-stab"); if (sTab === "performance") sDetail = ""; sMsg = ""; renderSales(); });
+  $("v-sales").addEventListener("click", function (e) {
+    var t = e.target.closest("[data-sact]"); if (!t) return;
+    var a = t.getAttribute("data-sact"), id = t.getAttribute("data-id"), k = t.getAttribute("data-k");
+    if (["eview", "eadd", "eexport", "erename", "eremove", "ecancel", "renamesave", "removeyes"].indexOf(a) >= 0) { sMsg = ""; sEmpAction(a, k); return; }
+    switch (a) {
+      case "chip": $("s-emp").value = t.getAttribute("data-name"); break;
+      case "sort": var key = t.getAttribute("data-key"); if (sSort.key === key) sSort.dir = sSort.dir === "asc" ? "desc" : "asc"; else sSort = { key: key, dir: "desc" }; renderSales(); break;
+      case "clearfilters": $("f-q").value = ""; $("f-status").value = ""; $("f-emp").value = ""; renderSales(); break;
+      case "edit":
+        var d = S.salesDeals.filter(function (x) { return x.id === id; })[0]; if (!d) break;
+        sEdit = id; $("s-client").value = d.client || ""; $("s-deal").value = d.name || ""; $("s-value").value = d.value; $("s-status").value = d.status; $("s-emp").value = sName(d.employee); $("s-date").value = d.date || ""; $("s-notes").value = d.notes || "";
+        $("s-form-title").textContent = "Edit sales deal"; $("s-save").textContent = "Save changes"; $("s-cancel").hidden = false; $("s-err").textContent = "";
+        $("s-deal-form").scrollIntoView({ behavior: "smooth", block: "start" }); $("s-client").focus({ preventScroll: true }); break;
+      case "cancelform": sResetForm(); break;
+      case "del": sArm = id; renderSales(); clearTimeout(sTimer); sTimer = setTimeout(function () { sArm = ""; renderSales(); }, 4000); break;
+      case "delno": sArm = ""; renderSales(); break;
+      case "delyes":
+        sArm = "";
+        run(async function () {
+          var x = S.salesDeals.filter(function (y) { return y.id === id; })[0]; if (!x) return;
+          await del("sales_deals", id); if (sEdit === id) sResetForm(); await log("Sales deal deleted: " + x.name + " for " + x.client);
+        });
+        break;
+      case "pview": sDetail = k; sDetailAll = false; renderSales(); break;
+      case "back": sDetail = ""; renderSales(); break;
+      case "seg-won": sDetailAll = false; renderSales(); break;
+      case "seg-all": sDetailAll = true; renderSales(); break;
+      case "x-deals": var fr = sFiltered(); if (!fr.length) { setStatus("No deals to export.", false); break; } sSaveCsv("sales-pipeline-" + today() + ".csv", sCsv(S_HEAD, sDealRows(fr))); break;
+      case "x-all": if (!S.salesDeals.length) { setStatus("No deals to export.", false); break; } sSaveCsv("all-sales-deals-" + today() + ".csv", sCsv(S_HEAD, sDealRows(S.salesDeals.slice().sort(sByDate)))); break;
+      case "x-perf":
+        var list = sEmps(); if (!list.length) { setStatus("No employees to export.", false); break; }
+        sSaveCsv("employee-performance-" + today() + ".csv", sCsv(["Employee", "Deals Assigned", "Deals Closed (Won)", "Deals Lost", "Deals Open", "Revenue Closed (AED)", "Win Rate (%)"], list.map(function (e) { var st = sStats(e.key); return [e.name, st.assigned, st.won, st.lost, st.open, st.revenue, st.rate == null ? "" : Math.round(st.rate * 10) / 10]; })));
+        break;
+    }
+  });
+  $("v-sales").addEventListener("change", function (e) {
+    var s2 = e.target.closest("select[data-schg='status']"); if (!s2) return;
+    var id = s2.getAttribute("data-id"), v = s2.value, d = S.salesDeals.filter(function (x) { return x.id === id; })[0]; if (!d) return;
+    run(async function () { await upd("sales_deals", id, { status: v }); await log("Sales deal " + d.name + " moved to " + v); });
+  });
+  ["f-q", "f-status", "f-emp"].forEach(function (i) { $(i).addEventListener("input", function () { sArm = ""; renderSales(); }); });
+  $("s-deal-form").addEventListener("submit", sSaveDeal);
+  $("s-emp-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var n = sName($("s-emp-name").value), err = $("s-emp-err"); err.textContent = "";
+    if (!n) { err.textContent = "Enter the employee name."; return; }
+    if (sEmps().some(function (x) { return x.key === sKey(n); })) { err.textContent = "That employee already exists."; return; }
+    run(async function () { await add("sales_employees", { name: n }); await log("Sales employee added: " + n); $("s-emp-name").value = ""; sMsg = ""; renderSales(); });
+  });
+  $("s-date").value = today();
+
+  /* ---------- events ---------- */
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-act]"); if (!t) return;
+    var act = t.getAttribute("data-act"), id = t.getAttribute("data-id");
+    switch (act) {
+      case "selclient": selClient = id; armed = null; renderClients(); break;
+      case "closeclient": selClient = ""; renderClients(); break;
+      case "rmclient":
+        if (armed !== "rmclient") { armed = "rmclient"; renderClients(); setTimeout(disarm, 3500); break; }
+        armed = null;
+        run(async function () {
+          var c = X.c[selClient]; if (!c) return;
+          if (S.deals.some(function (d) { return d.clientId === c.id; }) || S.properties.some(function (p) { return (p.parties || []).some(function (x) { return x.clientId === c.id; }); })) throw ue("This client has deals or is linked to a property, so it cannot be removed.");
+          await del("clients", c.id); await log("Client removed: " + c.name); selClient = "";
+        });
+        break;
+      case "selprop": selProp = id; armed = null; $("pt-from").value = today(); renderProps(); break;
+      case "closeprop": selProp = ""; renderProps(); break;
+      case "rmprop":
+        if (armed !== "rmprop") { armed = "rmprop"; renderProps(); setTimeout(disarm, 3500); break; }
+        armed = null;
+        run(async function () {
+          var p = X.p[selProp]; if (!p) return;
+          if (S.deals.some(function (d) { return d.propertyId === p.id; })) throw ue("This property has deals, so it cannot be removed.");
+          await del("properties", p.id); await log("Property removed: " + p.label); selProp = "";
+        });
+        break;
+      case "endparty": endParty(+t.getAttribute("data-pi")); break;
+      case "newquote": newQuote(id); break;
+      case "openquote": selQuote = id; qFormFor = ""; go("quotes"); break;
+      case "selquote": selQuote = id; qFormFor = ""; renderQuotePanel(); renderQuotes(); break;
+      case "closequote": selQuote = ""; $("copybox").hidden = true; renderQuotes(); break;
+      case "sendquote": sendQuote(id); break;
+      case "revise": reviseQuote(id); break;
+      case "rejectquote": rejectQuote(id); break;
+      case "rmitem": rmItem(id, t.getAttribute("data-item")); break;
+      case "copyquote": if (X.q[id]) copyText(quoteText(X.q[id])); break;
+      case "rmdeal": rmDeal(id); break;
+      case "confirmlost": confirmLost(id); break;
+      case "cancellost": pendingLost = ""; renderDeals(); break;
+      case "fudone": case "furepeat": case "fusnooze": case "rmfu": fuAction(act, id); break;
+      case "dormantfu": dormantFu(id); break;
+      case "copyqb": case "markinv": case "markpaid": case "reopenms": msAction(act, id); break;
+    }
+  });
+  document.addEventListener("change", function (e) {
+    var s = e.target.closest("select[data-chg='stage']"); if (s) changeStage(s.getAttribute("data-id"), s.value);
+  });
+  $("nav").addEventListener("click", function (e) { var b = e.target.closest("button[data-view]"); if (b) go(b.getAttribute("data-view")); });
+  window.addEventListener("hashchange", function () { showView(location.hash.slice(1)); });
+  $("deal-form").addEventListener("submit", addDeal);
+  $("client-form").addEventListener("submit", addClient);
+  $("prop-form").addEventListener("submit", addProp);
+  $("party-form").addEventListener("submit", addParty);
+  $("item-form").addEventListener("submit", addItem);
+  $("qset-form").addEventListener("submit", saveSettings);
+  $("accept-form").addEventListener("submit", acceptQuote);
+  $("fu-form").addEventListener("submit", onFuSubmit);
+  $("fu-form").addEventListener("click", function (e) { var b = e.target.closest("button[data-days]"); if (b) $("fu-due").value = addDays(today(), +b.getAttribute("data-days")); });
+  $("c-search").addEventListener("input", renderClients);
+  $("p-search").addEventListener("input", renderProps);
+  $("d-prop").addEventListener("change", function () { var p = X.p[$("d-prop").value], o = p ? ownerOf(p) : null; if (o && !$("d-client").value) $("d-client").value = o.id; });
+  $("r-year").addEventListener("click", function () { range = "year"; renderDash(); });
+  $("r-4").addEventListener("click", function () { range = "4"; renderDash(); });
+  $("fu-due").value = addDays(today(), 1);
+  $("pt-from").value = today();
+
+  function renderAll() {
+    reindex();
+    renderDealForm(); renderFuForm();
+    renderDash(); renderDeals(); renderClients(); renderProps(); renderQuotes(); renderFus(); renderBilling(); renderSales();
+  }
+  function setWritable(w) {
+    canWrite = w;
+    var els = document.querySelectorAll("main form input, main form select, main form textarea, main form button");
+    for (var i = 0; i < els.length; i++) els[i].disabled = !w;
+    renderAll();
+  }
+
+  /* ---------- boot ---------- */
+  showView(location.hash.slice(1));
+  renderAll();
+  setWritable(false);
+
+  function mark(k) { loaded[k] = true; if (Object.keys(loaded).length >= 10) { clearTimeout(loadTimer); if (!$("status").classList.contains("err")) okStatus(); } }
+  function onErr(e) { setStatus("Saved data stopped updating (" + ((e && e.code) || "error") + "). Reload the page to reconnect.", true); }
+  function toList(snap) { return snap.docs.map(function (d) { return Object.assign({}, d.data(), { id: d.id }); }); }
+  function sub(name, key, q) {
+    (q || col(name)).onSnapshot(function (s) {
+      S[key] = toList(s);
+      if (!s.metadata.fromCache) mark(key);
+      renderAll();
+    }, onErr);
+  }
+
+  async function startApp() {
+    var c = window.claude;
+    db = c && c.use ? await c.use("db") : null;
+    if (!db) { setStatus("Saving is not available in this view, so nothing you enter here will be kept.", true); return; }
+    try { var u = await c.use("user"); isAdmin = u && u.canEdit ? !!(await u.canEdit()) : false; } catch (e) { isAdmin = false; }
+    setWritable(true);
+    loadTimer = setTimeout(function () { setStatus("Can't reach your saved data yet. What you see may be out of date.", false); }, 10000);
+    sub("clients", "clients"); sub("properties", "properties"); sub("deals", "deals"); sub("quotes", "quotes");
+    sub("followups", "followups"); sub("milestones", "milestones");
+    sub("sales_deals", "salesDeals"); sub("sales_employees", "salesEmps");
+    col("activity").orderBy("at", "desc").limit(100).onSnapshot(function (s) { S.activity = toList(s); if (!s.metadata.fromCache) mark("activity"); renderAll(); }, onErr);
+    col("quote_costs").onSnapshot(function (s) { COSTS = {}; s.docs.forEach(function (d) { COSTS[d.id] = (d.data() || {}).costs || {}; }); if (!s.metadata.fromCache) mark("costs"); renderAll(); }, onErr);
+    try { sDl = await c.use("downloads"); } catch (e) { sDl = null; }
+  }
+
+  /* ---------- login gate ---------- */
+  /* Change these two values to set the login. This is a screen lock for the page, not secure authentication. */
+  var LOGIN_USER = "admin", LOGIN_PASS = "Sales2026!";
+  var AUTH_KEY = "proactivecrm.auth", memAuth = false, started = false;
+  function isAuthed() { try { if (sessionStorage.getItem(AUTH_KEY) === "1") return true; } catch (e) {} return memAuth; }
+  function setAuthed(v) { memAuth = v; try { if (v) sessionStorage.setItem(AUTH_KEY, "1"); else sessionStorage.removeItem(AUTH_KEY); } catch (e) {} }
+  function gate() {
+    var ok = isAuthed();
+    $("login").hidden = ok; document.querySelector("header.top").hidden = !ok; document.querySelector("main").hidden = !ok;
+    if (ok && !started) { started = true; startApp(); }
+    if (!ok) $("lp").value = "";
+  }
+  $("loginForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    if ($("lu").value.trim() === LOGIN_USER && $("lp").value === LOGIN_PASS) { setAuthed(true); $("loginErr").textContent = ""; $("lu").value = ""; gate(); }
+    else { $("loginErr").textContent = "Incorrect username or password."; $("lp").value = ""; $("lp").focus(); }
+  });
+  $("togglePw").addEventListener("click", function () {
+    var p2 = $("lp"), show = p2.type === "password"; p2.type = show ? "text" : "password"; this.textContent = show ? "Hide" : "Show"; this.setAttribute("aria-pressed", String(show));
+  });
+  $("logoutBtn").addEventListener("click", function () { setAuthed(false); location.reload(); });
+  gate();
+})();
+</script>
