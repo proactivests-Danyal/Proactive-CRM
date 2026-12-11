@@ -69,13 +69,13 @@ export function PipelineBoard({ initialDeals, clients, properties, subtotals, ca
     <div>
       <p className="mb-2 text-xs text-slate-500">{live ? "Live: changes by others appear automatically." : "Connecting to live updates…"}{canEdit ? " Drag a card, or use the menu on the card." : " View only."}</p>
       {error && <p className="err mb-2" role="alert">{error}</p>}
-      <div className="flex gap-3 overflow-x-auto pb-3">
+      <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-3 sm:mx-0 sm:snap-none sm:px-0">
         {DEAL_STAGES.map((col) => {
           const items = deals.filter((d) => d.stage === col.key);
           return (
             <section
               key={col.key}
-              className={"w-72 shrink-0 rounded-xl bg-slate-100 p-2 " + (dragId ? "outline-dashed outline-1 outline-slate-400" : "")}
+              className={"w-[82vw] max-w-72 shrink-0 snap-start sm:w-72 rounded-xl bg-slate-100 p-2 " + (dragId ? "outline-dashed outline-1 outline-slate-400" : "")}
               onDragOver={(e) => canEdit && e.preventDefault()}
               onDrop={() => { if (dragId) requestMove(dragId, col.key); setDragId(null); }}
               aria-label={col.label}

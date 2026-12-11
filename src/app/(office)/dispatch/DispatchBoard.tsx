@@ -64,11 +64,11 @@ export function DispatchBoard({ initialTickets, properties, technicians, canEdit
     <div>
       <p className="mb-2 text-xs text-slate-500">{live ? "Live: technician updates appear automatically." : "Connecting to live updates…"}{canEdit ? "" : " View only."}</p>
       {error && <p className="err mb-2" role="alert">{error}</p>}
-      <div className="flex gap-3 overflow-x-auto pb-3">
+      <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-3 sm:mx-0 sm:snap-none sm:px-0">
         {TICKET_COLUMNS.map((col) => {
           const items = tickets.filter((t) => t.status === col.key);
           return (
-            <section key={col.key} className="w-72 shrink-0 rounded-xl bg-slate-100 p-2" aria-label={col.label}>
+            <section key={col.key} className="w-[82vw] max-w-72 shrink-0 snap-start sm:w-72 rounded-xl bg-slate-100 p-2" aria-label={col.label}>
               <h2 className="mb-2 px-1 text-sm font-medium">{col.label} <span className="text-slate-400">{items.length}</span></h2>
               <div className="space-y-2">
                 {items.map((t) => {
