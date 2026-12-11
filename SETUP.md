@@ -4,7 +4,7 @@ Next.js 15 (App Router) + TypeScript + Tailwind + Supabase (Auth, Postgres with 
 
 ## Status: already loaded into your Supabase project
 
-The database part of this guide (step 2) has already been applied to the project `hkdmvavludfhktlomfmf` (https://hkdmvavludfhktlomfmf.supabase.co): 16 tables with RLS, the three private storage buckets, realtime on deals and tickets, and the function privileges hardening. Do not run `schema.sql` again on it. The project also contains another app's tables (`mp_*`); nothing of theirs was touched, and the two do not share any table or function names.
+The database part of this guide (step 2) has already been applied to the project `dvaaetmhhhjmqiziuwpk` (https://dvaaetmhhhjmqiziuwpk.supabase.co): 16 tables with RLS, the three private storage buckets, realtime on deals and tickets, and the function privileges hardening. Do not run `schema.sql` again on it. The project also contains another app's tables (`mp_*`); nothing of theirs was touched, and the two do not share any table or function names.
 
 Done for you: the master admin user `proactivests@gmail.com` exists with role admin. Its temporary password was shown once in the chat; change it on the Account page after your first sign-in.
 
